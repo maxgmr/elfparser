@@ -3,6 +3,10 @@
 //! TODO better crate-level docs
 #![no_std]
 
+mod error;
+
+pub use error::ParseError;
+
 /// Size of [`Elf64Ehdr`].
 pub const ELF64EHDR_SIZE: usize = 64;
 
