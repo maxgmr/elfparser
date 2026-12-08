@@ -4,19 +4,22 @@
 #![no_std]
 
 /// Size of [`Elf64Ehdr`].
-pub(crate) const ELF64EHDR_SIZE: usize = 64;
+pub const ELF64EHDR_SIZE: usize = 64;
 
 /// Size of [`EIdent`].
 const EI_NIDENT: usize = 16;
 
 /// First byte of the ELF magic number.
-pub(crate) const ELFMAG0: u8 = 0x7f;
+pub const ELFMAG0: u8 = 0x7f;
 /// Second byte of the ELF magic number.
-pub(crate) const ELFMAG1: u8 = b'E';
+pub const ELFMAG1: u8 = b'E';
 /// Third byte of the ELF magic number.
-pub(crate) const ELFMAG2: u8 = b'L';
+pub const ELFMAG2: u8 = b'L';
 /// Fourth byte of the ELF magic number.
-pub(crate) const ELFMAG3: u8 = b'F';
+pub const ELFMAG3: u8 = b'F';
+/// The ELF magic number bytes. Every valid ELF header begins with these four
+/// bytes in this order.
+pub const ELFMAG: [u8; 4] = [ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3];
 
 // TODO
 pub struct Elf64Ehdr();
