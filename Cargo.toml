@@ -1,0 +1,64 @@
+[package]
+name = "elfparser"
+version = "0.1.0"
+authors = ["Max Gilmour <mgilmour@maxgmr.ca>"]
+edition = "2024"
+description = "Zero-copy ELF64 file header parser"
+readme = "README.md"
+homepage = "https://github.com/maxgmr/elfparser"
+repository = "https://github.com/maxgmr/elfparser"
+license = "MIT OR Apache-2.0"
+categories = ["no-std", "parsing"]
+keywords = ["parser"]
+
+[lints.rust]
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+let_underscore_drop = "warn"
+redundant_lifetimes = "warn"
+single_use_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+unit_bindings = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+[lints.rustdoc]
+all = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+clone_on_ref_ptr = "warn"
+dbg_macro = "warn"
+error_impl_error = "warn"
+exit = "warn"
+expect_used = "warn"
+if_then_some_else_none = "warn"
+indexing_slicing = "warn"
+missing_assert_message = "warn"
+multiple_unsafe_ops_per_block = "warn"
+panic = "warn"
+panic_in_result_fn = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+renamed_function_params = "warn"
+rest_pat_in_fully_bound_structs = "warn"
+shadow_unrelated = "warn"
+std_instead_of_core = "warn"
+str_to_string = "warn"
+string_slice = "warn"
+tests_outside_test_module = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "warn"
+unimplemented = "warn"
+unwrap_in_result = "warn"
+unwrap_used = "warn"
+use_debug = "warn"
+
+[dependencies]
