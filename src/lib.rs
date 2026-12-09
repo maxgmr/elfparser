@@ -249,8 +249,8 @@ impl ElfData {
 impl From<ElfData> for u8 {
     fn from(value: ElfData) -> Self {
         match value {
-            ElfData::LittleEndian => 1,
-            ElfData::BigEndian => 2,
+            ElfData::LittleEndian => ELFDATA2LSB,
+            ElfData::BigEndian => ELFDATA2MSB,
         }
     }
 }
