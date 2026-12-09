@@ -32,7 +32,7 @@ pub const ELFMAG: [u8; 4] = [ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3];
 ///
 /// The following are guaranteed by instantiations of this struct:
 ///
-/// - The ELF header magic number is present valid.
+/// - The ELF header magic number is present and valid.
 /// - `EI_CLASS` is `ELFCLASS64`.
 /// - `EI_DATA` is either `ELFDATA2LSB` or `ELFDATA2MSB`.
 /// - `EI_VERSION` is `EV_CURRENT`.
