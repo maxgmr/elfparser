@@ -232,6 +232,23 @@ impl Elf64Ehdr {
     // taking into account Self::endianness.
 }
 
+/// Data encoding of the processor-specific data in an [`Elf64Ehdr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ElfData {
+    /// Two's complement, little-endian.
+    Data2LSB,
+    /// Two's complement, big-endian.
+    Data2MSB,
+}
+impl From<ElfData> for u8 {
+    fn from(value: ElfData) -> Self {
+        match value {
+            ElfData::Data2LSB => 1,
+            ElfData::Data2MSB => 2,
+        }
+    }
+}
+
 /// A zero-copy, unvalidated view of a 64-bit ELF file header (`Elf64_Ehdr`).
 ///
 /// This struct should be private within the crate, so it's not an issue for
