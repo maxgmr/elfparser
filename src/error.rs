@@ -1,6 +1,6 @@
 //! Defines the various error types associated with this library.
 
-use super::{ELF64EHDR_SIZE, ELFMAG};
+use crate::{ELF64EHDR_SIZE, ELFMAG};
 
 /// Represents the different errors which may occur when parsing a
 /// [`crate::Elf64Ehdr`] from an array of bytes.
