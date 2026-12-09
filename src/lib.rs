@@ -183,6 +183,33 @@ impl Elf64Ehdr {
         Ok(header)
     }
 
+    /// Decodes two bytes as a `u16` based on the encoding of this header.
+    #[must_use]
+    fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
+        match self.endianness() {
+            Endianness::Little => u16::from_le_bytes(bytes),
+            Endianness::Big => u16::from_be_bytes(bytes),
+        }
+    }
+
+    /// Decodes four bytes as a `u32` based on the encoding of this header.
+    #[must_use]
+    fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
+        match self.endianness() {
+            Endianness::Little => u32::from_le_bytes(bytes),
+            Endianness::Big => u32::from_be_bytes(bytes),
+        }
+    }
+
+    /// Decodes eight bytes as a `u64` based on the encoding of this header.
+    #[must_use]
+    fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
+        match self.endianness() {
+            Endianness::Little => u64::from_le_bytes(bytes),
+            Endianness::Big => u64::from_be_bytes(bytes),
+        }
+    }
+
     /// Returns the [`Endianness`] of this header's data encoding.
     ///
     /// # Correctness
@@ -191,6 +218,7 @@ impl Elf64Ehdr {
     /// big or little endian, so even though the `else` block is a catch-all, we
     /// have guaranteed that if `EI_DATA` is not [`ELFDATA2LSB`], it is
     /// always [`ELFDATA2MSB`].
+    #[must_use]
     fn endianness(&self) -> Endianness {
         if self.0.e_ident.ei_data == ELFDATA2LSB {
             Endianness::Little
@@ -528,6 +556,47 @@ mod tests {
 
         let header_big = Elf64Ehdr::parse(&ELF64_BYTES_MSB).expect("Failed to parse header");
         assert_eq!(header_big.endianness(), Endianness::Big);
+    }
+
+    #[test]
+    #[expect(clippy::expect_used, reason = "test should panic on parse failure")]
+    fn check_u16_decoding() {
+        let expected = 0x003e;
+
+        let header_little = Elf64Ehdr::parse(&ELF64_BYTES_LSB).expect("Failed to parse header");
+        assert_eq!(
+            header_little.decode_u16(header_little.0.e_machine),
+            expected
+        );
+
+        let header_big = Elf64Ehdr::parse(&ELF64_BYTES_MSB).expect("Failed to parse header");
+        assert_eq!(header_big.decode_u16(header_big.0.e_machine), expected);
+    }
+
+    #[test]
+    fn check_u32_decoding() {
+        let expected: u32 = 0xabcd;
+
+        let mut header_little = basic_elf64_ehdr_le();
+        header_little.0.e_flags = expected.to_le_bytes();
+        assert_eq!(header_little.decode_u32(header_little.0.e_flags), expected);
+
+        let mut header_big = basic_elf64_ehdr_be();
+        header_big.0.e_flags = expected.to_be_bytes();
+        assert_eq!(header_big.decode_u32(header_big.0.e_flags), expected);
+    }
+
+    #[test]
+    fn check_u64_decoding() {
+        let expected: u64 = 0x00ab_beef;
+
+        let mut header_little = basic_elf64_ehdr_le();
+        header_little.0.e_entry = expected.to_le_bytes();
+        assert_eq!(header_little.decode_u64(header_little.0.e_entry), expected);
+
+        let mut header_big = basic_elf64_ehdr_be();
+        header_big.0.e_entry = expected.to_be_bytes();
+        assert_eq!(header_big.decode_u64(header_big.0.e_entry), expected);
     }
 
     // -------
