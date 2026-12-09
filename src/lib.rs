@@ -240,4 +240,322 @@ struct EIdent {
     ei_pad: [u8; 7],
 }
 
-// TODO header validation (and/or other) unit tests?
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn raw_byte_parse() {
+        assert_eq!(
+            Elf64Ehdr::parse(&ELF64_BYTES_LSB),
+            Ok(&basic_elf64_ehdr_le()),
+        );
+        assert_eq!(
+            Elf64Ehdr::parse(&ELF64_BYTES_MSB),
+            Ok(&basic_elf64_ehdr_be()),
+        );
+    }
+
+    #[test]
+    fn basic_le_header_conversion() {
+        let header = basic_elf64_ehdr_le();
+        assert_eq!(Elf64Ehdr::parse(&ELF64_BYTES_LSB), Ok(&header));
+    }
+
+    #[test]
+    fn basic_be_header_conversion() {
+        let header = basic_elf64_ehdr_be();
+        assert_eq!(Elf64Ehdr::parse(&ELF64_BYTES_MSB), Ok(&header));
+    }
+
+    #[test]
+    fn accept_one_longer() {
+        let header = basic_elf64_ehdr_be();
+
+        let mut longer_bytes = [0; ELF64EHDR_SIZE + 1];
+        longer_bytes[..ELF64EHDR_SIZE].copy_from_slice(&ELF64_BYTES_MSB);
+        longer_bytes[ELF64EHDR_SIZE] = 0xab;
+
+        assert_eq!(Elf64Ehdr::parse(&longer_bytes), Ok(&header));
+    }
+
+    #[test]
+    fn accept_much_longer() {
+        let header = basic_elf64_ehdr_le();
+
+        let mut longer_bytes = [0; ELF64EHDR_SIZE * 2];
+        longer_bytes[..ELF64EHDR_SIZE].copy_from_slice(&ELF64_BYTES_LSB);
+        longer_bytes[ELF64EHDR_SIZE..].copy_from_slice(&ELF64_BYTES_LSB);
+
+        assert_eq!(Elf64Ehdr::parse(&longer_bytes), Ok(&header));
+    }
+
+    #[test]
+    fn parse_unaligned() {
+        let header = basic_elf64_ehdr_le();
+
+        let mut unaligned_bytes = [0; ELF64EHDR_SIZE + 1];
+        unaligned_bytes[1..].copy_from_slice(&ELF64_BYTES_LSB);
+
+        assert_eq!(Elf64Ehdr::parse(&unaligned_bytes[1..]), Ok(&header));
+    }
+
+    #[test]
+    fn assert_zero_copy() {
+        let bytes = &ELF64_BYTES_LSB;
+        #[expect(clippy::expect_used, reason = "test should panic on failure")]
+        let parsed = Elf64Ehdr::parse(bytes).expect("Failed to parse Elf64Hdr");
+
+        assert!(core::ptr::eq(
+            core::ptr::from_ref(parsed).cast::<u8>(),
+            bytes.as_ptr()
+        ));
+    }
+
+    #[test]
+    fn reject_zero_bytes() {
+        assert_eq!(Elf64Ehdr::parse(&[]), Err(ParseError::InputTooShort(0)));
+    }
+
+    #[test]
+    fn reject_too_short() {
+        assert_eq!(
+            Elf64Ehdr::parse(&[0x00; ELF64EHDR_SIZE - 1]),
+            Err(ParseError::InputTooShort(ELF64EHDR_SIZE - 1))
+        );
+    }
+
+    #[test]
+    fn reject_bad_magic_number() {
+        let mut header = basic_elf64_ehdr_be();
+        let mut found = ELFMAG;
+
+        header.e_ident.ei_mag[0] = 0x7e;
+        found[0] = 0x7e;
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::MissingElfMagicNumber(found))
+        );
+        header.e_ident.ei_mag[0] = ELFMAG0;
+        found[0] = ELFMAG0;
+
+        header.e_ident.ei_mag[3] = b'f';
+        found[3] = b'f';
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::MissingElfMagicNumber(found))
+        );
+    }
+
+    #[test]
+    fn reject_32bit() {
+        let mut header = basic_elf64_ehdr_le();
+        header.e_ident.ei_class = ELFCLASS32;
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::HeaderIs32Bit)
+        );
+    }
+
+    #[test]
+    fn reject_invalid_ei_class() {
+        let mut header = basic_elf64_ehdr_be();
+        let found = 0xab;
+        header.e_ident.ei_class = found;
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::InvalidEiClass(found))
+        );
+    }
+
+    #[test]
+    fn reject_unknown_ei_data() {
+        let mut header = basic_elf64_ehdr_le();
+        let found = 0xcd;
+        header.e_ident.ei_data = found;
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::UnknownEiData(found))
+        );
+    }
+
+    #[test]
+    fn reject_invalid_ei_version() {
+        let mut header = basic_elf64_ehdr_be();
+        let found = 0xde;
+        header.e_ident.ei_version = found;
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::InvalidEiVersion(found))
+        );
+    }
+
+    #[test]
+    fn reject_invalid_file_version() {
+        let mut header = basic_elf64_ehdr_le();
+        let found: u32 = 0xab_beef;
+        header.e_version = found.to_le_bytes();
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::InvalidFileVersion(found))
+        );
+    }
+
+    #[test]
+    #[expect(clippy::cast_possible_truncation, reason = "header size = 64")]
+    fn reject_wrong_header_size() {
+        let mut header = basic_elf64_ehdr_be();
+
+        let mut found: u16 = ELF64EHDR_SIZE as u16 + 1;
+        header.e_ehsize = found.to_be_bytes();
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::WrongHeaderSize(found))
+        );
+
+        found = ELF64EHDR_SIZE as u16 - 1;
+        header.e_ehsize = found.to_be_bytes();
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header.clone())),
+            Err(ParseError::WrongHeaderSize(found))
+        );
+
+        found = ELF64EHDR_SIZE as u16;
+        header.e_ehsize = found.to_be_bytes();
+        assert_eq!(Elf64Ehdr::parse(&header_bytes(header.clone())), Ok(&header));
+    }
+
+    #[test]
+    fn reject_wrong_encoding() {
+        let mut header_little_endian = basic_elf64_ehdr_le();
+        header_little_endian.e_ident.ei_data = ELFDATA2MSB;
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header_little_endian)),
+            Err(ParseError::InvalidFileVersion(0x0100_0000))
+        );
+
+        let mut header_big_endian = basic_elf64_ehdr_be();
+        header_big_endian.e_ident.ei_data = ELFDATA2LSB;
+        assert_eq!(
+            Elf64Ehdr::parse(&header_bytes(header_big_endian)),
+            Err(ParseError::InvalidFileVersion(0x0100_0000))
+        );
+    }
+
+    // -------
+    // Helpers
+    // -------
+
+    // Helper function to create a basic valid little-endian ELF64 header.
+    fn basic_elf64_ehdr_le() -> Elf64Ehdr {
+        basic_elf64_ehdr(false)
+    }
+
+    // Helper function to create a basic valid big-endian ELF64 header.
+    fn basic_elf64_ehdr_be() -> Elf64Ehdr {
+        basic_elf64_ehdr(true)
+    }
+
+    // Helper function to create a basic valid ELF64 header.
+    fn basic_elf64_ehdr(big_endian: bool) -> Elf64Ehdr {
+        let u16_bytes = if big_endian {
+            u16::to_be_bytes
+        } else {
+            u16::to_le_bytes
+        };
+        let u32_bytes = if big_endian {
+            u32::to_be_bytes
+        } else {
+            u32::to_le_bytes
+        };
+        let u64_bytes = if big_endian {
+            u64::to_be_bytes
+        } else {
+            u64::to_le_bytes
+        };
+
+        Elf64Ehdr {
+            e_ident: EIdent {
+                ei_mag: ELFMAG,
+                ei_class: ELFCLASS64,
+                ei_data: if big_endian { ELFDATA2MSB } else { ELFDATA2LSB },
+                ei_version: EV_CURRENT,
+                ei_osabi: 0x00,      // ELFOSABI_NONE
+                ei_abiversion: 0x00, // Adheres to EI_OSABI spec
+                ei_pad: [0x00; 7],
+            },
+            e_type: u16_bytes(0x0002),    // ET_EXEC
+            e_machine: u16_bytes(0x003e), // EM_X86_64
+            e_version: u32_bytes(u32::from(EV_CURRENT)),
+            e_entry: u64_bytes(0x0000_0000_0040_0078),
+            e_phoff: u64_bytes(0x40), // 64
+            e_shoff: u64_bytes(0),
+            e_flags: u32_bytes(0),
+            e_ehsize: u16_bytes(0x40),    // 64 bytes
+            e_phentsize: u16_bytes(0x38), // 56 bytes
+            e_phnum: u16_bytes(1),
+            e_shentsize: u16_bytes(0x40), // 64 bytes
+            e_shnum: u16_bytes(0),
+            e_shstrndx: u16_bytes(0),
+        }
+    }
+
+    // Helper fn to easily get raw bytes from an ELF header.
+    const fn header_bytes(header: Elf64Ehdr) -> [u8; ELF64EHDR_SIZE] {
+        // SAFETY: `Elf64Hdr` and `EIdent` are both `#[repr(C)]` and all of
+        // their fields are `u8` or `[u8; N]`. Both types have been verified at
+        // compile time to be alignment 1. They have no padding bytes and are
+        // guaranteed to be 64 bytes.
+        unsafe { core::mem::transmute(header) }
+    }
+
+    // Basic valid little-endian ELF64 header raw bytes.
+    #[rustfmt::skip]
+    const ELF64_BYTES_LSB: [u8; ELF64EHDR_SIZE] = [
+        0x7f, 0x45, 0x4c, 0x46,                         // e_ident.ei_mag
+        ELFCLASS64,                                     // e_ident.ei_class
+        ELFDATA2LSB,                                    // e_ident.ei_data
+        EV_CURRENT,                                     // e_ident.ei_version
+        0x00,                                           // e_ident.ei_osabi
+        0x00,                                           // e_ident.ei_abiversion
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,       // e_ident.ei_pad
+        0x02, 0x00,                                     // e_type
+        0x3e, 0x00,                                     // e_machine
+        0x01, 0x00, 0x00, 0x00,                         // e_version
+        0x78, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, // e_entry
+        0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // e_phoff
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // e_shoff
+        0x00, 0x00, 0x00, 0x00,                         // e_flags
+        0x40, 0x00,                                     // e_ehsize
+        0x38, 0x00,                                     // e_phentsize
+        0x01, 0x00,                                     // e_phnum
+        0x40, 0x00,                                     // e_shentsize
+        0x00, 0x00,                                     // e_shnum
+        0x00, 0x00                                      // e_shstrndx
+    ];
+
+    // Basic valid big-endian ELF64 header raw bytes.
+    #[rustfmt::skip]
+    const ELF64_BYTES_MSB: [u8; ELF64EHDR_SIZE] = [
+        0x7f, 0x45, 0x4c, 0x46,                         // e_ident.ei_mag
+        ELFCLASS64,                                     // e_ident.ei_class
+        ELFDATA2MSB,                                    // e_ident.ei_data
+        EV_CURRENT,                                     // e_ident.ei_version
+        0x00,                                           // e_ident.ei_osabi
+        0x00,                                           // e_ident.ei_abiversion
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,       // e_ident.ei_pad
+        0x00, 0x02,                                     // e_type
+        0x00, 0x3e,                                     // e_machine
+        0x00, 0x00, 0x00, 0x01,                         // e_version
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x78, // e_entry
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, // e_phoff
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // e_shoff
+        0x00, 0x00, 0x00, 0x00,                         // e_flags
+        0x00, 0x40,                                     // e_ehsize
+        0x00, 0x38,                                     // e_phentsize
+        0x00, 0x01,                                     // e_phnum
+        0x00, 0x40,                                     // e_shentsize
+        0x00, 0x00,                                     // e_shnum
+        0x00, 0x00                                      // e_shstrndx
+    ];
+}
