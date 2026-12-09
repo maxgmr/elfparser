@@ -1,10 +1,7 @@
 //! Contains various compile-time assertions to ensure various types and their
 //! fields have proper sizing, alignment, and offsets.
 
-use crate::{
-    EEhsize, EEntry, EFlags, EI_NIDENT, EIdent, ELF64EHDR_SIZE, EMachine, EPhentsize, EPhnum,
-    EPhoff, EShentsize, EShnum, EShoff, EShstrndx, EType, EVersion, Elf64Ehdr,
-};
+use crate::{EI_NIDENT, EIdent, ELF64EHDR_SIZE, Elf64Ehdr};
 
 // Verify that Elf64Ehdr and its fields have correct size and alignment
 const _: () = {
@@ -109,21 +106,4 @@ const _: () = {
         core::mem::offset_of!(EIdent, ei_pad) == 9,
         "EIdent::ei_pad must have offset 9"
     );
-};
-
-// Verify that Elf64Ehdr fields have correct size
-const _: () = {
-    assert!(size_of::<EType>() == 2, "EType must be 2 bytes");
-    assert!(size_of::<EMachine>() == 2, "EMachine must be 2 bytes");
-    assert!(size_of::<EVersion>() == 4, "EVersion must be 4 bytes");
-    assert!(size_of::<EEntry>() == 8, "EEntry must be 8 bytes");
-    assert!(size_of::<EPhoff>() == 8, "EPhoff must be 8 bytes");
-    assert!(size_of::<EShoff>() == 8, "EShoff must be 8 bytes");
-    assert!(size_of::<EFlags>() == 4, "EFlags must be 4 bytes");
-    assert!(size_of::<EEhsize>() == 2, "EEhsize must be 2 bytes");
-    assert!(size_of::<EPhentsize>() == 2, "EPhentsize must be 2 bytes");
-    assert!(size_of::<EPhnum>() == 2, "EPhnum must be 2 bytes");
-    assert!(size_of::<EShentsize>() == 2, "EShentsize must be 2 bytes");
-    assert!(size_of::<EShnum>() == 2, "EShnum must be 2 bytes");
-    assert!(size_of::<EShstrndx>() == 2, "EShstrndx must be 2 bytes");
 };

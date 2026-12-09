@@ -57,19 +57,19 @@ pub const ELFMAG: [u8; 4] = [ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3];
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Elf64Ehdr {
     e_ident: EIdent,
-    e_type: EType,
-    e_machine: EMachine,
-    e_version: EVersion,
-    e_entry: EEntry,
-    e_phoff: EPhoff,
-    e_shoff: EShoff,
-    e_flags: EFlags,
-    e_ehsize: EEhsize,
-    e_phentsize: EPhentsize,
-    e_phnum: EPhnum,
-    e_shentsize: EShentsize,
-    e_shnum: EShnum,
-    e_shstrndx: EShstrndx,
+    e_type: [u8; 2],
+    e_machine: [u8; 2],
+    e_version: [u8; 4],
+    e_entry: [u8; 8],
+    e_phoff: [u8; 8],
+    e_shoff: [u8; 8],
+    e_flags: [u8; 4],
+    e_ehsize: [u8; 2],
+    e_phentsize: [u8; 2],
+    e_phnum: [u8; 2],
+    e_shentsize: [u8; 2],
+    e_shnum: [u8; 2],
+    e_shstrndx: [u8; 2],
 }
 
 /// Field which specifies how to interpret the file.
@@ -88,42 +88,3 @@ struct EIdent {
     ei_abiversion: u8,
     ei_pad: [u8; 7],
 }
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EType([u8; 2]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EMachine([u8; 2]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EVersion([u8; 4]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EEntry([u8; 8]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EPhoff([u8; 8]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EShoff([u8; 8]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EFlags([u8; 4]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EEhsize([u8; 2]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EPhentsize([u8; 2]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EPhnum([u8; 2]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EShentsize([u8; 2]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EShnum([u8; 2]);
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-struct EShstrndx([u8; 2]);
