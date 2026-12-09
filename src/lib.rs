@@ -187,8 +187,8 @@ impl Elf64Ehdr {
     #[must_use]
     fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
         match self.endianness() {
-            Endianness::Little => u16::from_le_bytes(bytes),
-            Endianness::Big => u16::from_be_bytes(bytes),
+            ElfData::LittleEndian => u16::from_le_bytes(bytes),
+            ElfData::BigEndian => u16::from_be_bytes(bytes),
         }
     }
 
@@ -196,8 +196,8 @@ impl Elf64Ehdr {
     #[must_use]
     fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
         match self.endianness() {
-            Endianness::Little => u32::from_le_bytes(bytes),
-            Endianness::Big => u32::from_be_bytes(bytes),
+            ElfData::LittleEndian => u32::from_le_bytes(bytes),
+            ElfData::BigEndian => u32::from_be_bytes(bytes),
         }
     }
 
@@ -205,12 +205,12 @@ impl Elf64Ehdr {
     #[must_use]
     fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
         match self.endianness() {
-            Endianness::Little => u64::from_le_bytes(bytes),
-            Endianness::Big => u64::from_be_bytes(bytes),
+            ElfData::LittleEndian => u64::from_le_bytes(bytes),
+            ElfData::BigEndian => u64::from_be_bytes(bytes),
         }
     }
 
-    /// Returns the [`Endianness`] of this header's data encoding.
+    /// Returns the endianness of this header's data encoding.
     ///
     /// # Correctness
     ///
@@ -219,11 +219,11 @@ impl Elf64Ehdr {
     /// have guaranteed that if `EI_DATA` is not [`ELFDATA2LSB`], it is
     /// always [`ELFDATA2MSB`].
     #[must_use]
-    fn endianness(&self) -> Endianness {
+    fn endianness(&self) -> ElfData {
         if self.0.e_ident.ei_data == ELFDATA2LSB {
-            Endianness::Little
+            ElfData::LittleEndian
         } else {
-            Endianness::Big
+            ElfData::BigEndian
         }
     }
 
@@ -236,15 +236,15 @@ impl Elf64Ehdr {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfData {
     /// Two's complement, little-endian.
-    Data2LSB,
+    LittleEndian,
     /// Two's complement, big-endian.
-    Data2MSB,
+    BigEndian,
 }
 impl From<ElfData> for u8 {
     fn from(value: ElfData) -> Self {
         match value {
-            ElfData::Data2LSB => 1,
-            ElfData::Data2MSB => 2,
+            ElfData::LittleEndian => 1,
+            ElfData::BigEndian => 2,
         }
     }
 }
@@ -1265,13 +1265,6 @@ struct EIdent {
     ei_pad: [u8; 7],
 }
 
-/// Represents either big-endianness or little-endianness.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Endianness {
-    Little,
-    Big,
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1478,10 +1471,10 @@ mod tests {
     #[expect(clippy::expect_used, reason = "test should panic on parse failure")]
     fn check_endianness() {
         let header_little = Elf64Ehdr::parse(&ELF64_BYTES_LSB).expect("Failed to parse header");
-        assert_eq!(header_little.endianness(), Endianness::Little);
+        assert_eq!(header_little.endianness(), ElfData::LittleEndian);
 
         let header_big = Elf64Ehdr::parse(&ELF64_BYTES_MSB).expect("Failed to parse header");
-        assert_eq!(header_big.endianness(), Endianness::Big);
+        assert_eq!(header_big.endianness(), ElfData::BigEndian);
     }
 
     #[test]
