@@ -259,7 +259,8 @@ impl From<ElfData> for u8 {
 ///
 /// Variants may be added in future specifications of the ELF64 format.
 ///
-/// Conversion to and from `u8` is lossless.
+/// Conversion to and from `u8` is lossless, unless `Other(n)`, where `n`
+/// corresponds to a valid variant, is converted to `u8` and back again.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfOsAbi {
@@ -347,7 +348,8 @@ impl From<u8> for ElfOsAbi {
 ///
 /// Variants may be added in future specifications of the ELF64 format.
 ///
-/// Conversion to and from `u16` is lossless.
+/// Conversion to and from `u16` is lossless, unless `Other(n)`, where `n`
+/// corresponds to a valid variant, is converted to `u16` and back again.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfType {
@@ -393,7 +395,8 @@ impl From<u16> for ElfType {
 ///
 /// Variants may be added in future specifications of the ELF64 format.
 ///
-/// Conversion to and from `u16` is lossless.
+/// Conversion to and from `u16` is lossless, unless `Other(n)`, where `n`
+/// corresponds to a valid variant, is converted to `u16` and back again.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfMachine {
