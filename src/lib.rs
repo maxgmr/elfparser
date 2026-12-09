@@ -240,6 +240,12 @@ pub enum ElfData {
     /// Two's complement, big-endian.
     BigEndian,
 }
+impl ElfData {
+    /// Alias for [`Self::LittleEndian`].
+    pub const ELFDATA2LSB: Self = Self::LittleEndian;
+    /// Alias for [`Self::BigEndian`].
+    pub const ELFDATA2MSB: Self = Self::BigEndian;
+}
 impl From<ElfData> for u8 {
     fn from(value: ElfData) -> Self {
         match value {
@@ -253,23 +259,18 @@ impl From<ElfData> for u8 {
 ///
 /// Variants may be added in future specifications of the ELF64 format.
 ///
-/// Conversion to and from `u8` is lossless except in the case of aliases, in
-/// which case they will be converted to their alias target.
+/// Conversion to and from `u8` is lossless.
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfOsAbi {
     /// UNIX System V ABI.
     None,
-    /// Alias for UNIX System V ABI.
-    Sysv,
     /// HP-UX.
     HpUx,
     /// NetBSD.
     NetBsd,
     /// Object uses GNU ELF extensions.
     Gnu,
-    /// Compatibility alias for GNU.
-    Linux,
     /// Sun Solaris.
     Solaris,
     /// IBM AIX.
@@ -293,19 +294,19 @@ pub enum ElfOsAbi {
     /// Catch-all for any not-yet-defined OSs/ABIs.
     Other(u8),
 }
-// Must be implemented manually so aliases and Other match.
-impl PartialEq for ElfOsAbi {
-    fn eq(&self, other: &Self) -> bool {
-        u8::from(*self) == u8::from(*other)
-    }
+impl ElfOsAbi {
+    /// Alias for UNIX System V ABI ([`Self::None`]).
+    pub const SYSV: Self = Self::None;
+    /// Compatibility alias for GNU ([`Self::Gnu`]).
+    pub const LINUX: Self = Self::Gnu;
 }
 impl From<ElfOsAbi> for u8 {
     fn from(value: ElfOsAbi) -> Self {
         match value {
-            ElfOsAbi::None | ElfOsAbi::Sysv => 0,
+            ElfOsAbi::None => 0,
             ElfOsAbi::HpUx => 1,
             ElfOsAbi::NetBsd => 2,
-            ElfOsAbi::Gnu | ElfOsAbi::Linux => 3,
+            ElfOsAbi::Gnu => 3,
             ElfOsAbi::Solaris => 6,
             ElfOsAbi::Aix => 7,
             ElfOsAbi::Irix => 8,
@@ -348,7 +349,7 @@ impl From<u8> for ElfOsAbi {
 ///
 /// Conversion to and from `u16` is lossless.
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfType {
     /// Unknown file type.
     None,
@@ -362,11 +363,6 @@ pub enum ElfType {
     Core,
     /// Catch-all for any not-yet-defined file types.
     Other(u16),
-}
-impl PartialEq for ElfType {
-    fn eq(&self, other: &Self) -> bool {
-        u16::from(*self) == u16::from(*other)
-    }
 }
 impl From<ElfType> for u16 {
     fn from(value: ElfType) -> Self {
@@ -397,10 +393,9 @@ impl From<u16> for ElfType {
 ///
 /// Variants may be added in future specifications of the ELF64 format.
 ///
-/// Conversion to and from `u16` is lossless except in the case of aliases, in
-/// which case they will be converted to their alias target.
+/// Conversion to and from `u16` is lossless.
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfMachine {
     /// No machine.
     None,
@@ -556,8 +551,6 @@ pub enum ElfMachine {
     OpenRisc,
     /// ARC International `ARCompact`.
     ArcCompact,
-    /// Old spelling/synonym alias for [`ElfMachine::ArcCompact`].
-    ArcA5,
     /// Tensilica Xtensa Architecture.
     Xtensa,
     /// Alphamosaic `VideoCore`.
@@ -771,11 +764,9 @@ pub enum ElfMachine {
     /// Catch-all for any not-yet-defined architectures.
     Other(u16),
 }
-// Must be implemented manually so aliases and Other match.
-impl PartialEq for ElfMachine {
-    fn eq(&self, other: &Self) -> bool {
-        u16::from(*self) == u16::from(*other)
-    }
+impl ElfMachine {
+    /// Old spelling/synonym alias for [`Self::ArcCompact`].
+    pub const ARC_A5: Self = Self::ArcCompact;
 }
 impl From<ElfMachine> for u16 {
     #[expect(clippy::too_many_lines, reason = "Exhaustive ELF e_machine mapping")]
@@ -857,7 +848,7 @@ impl From<ElfMachine> for u16 {
             ElfMachine::Mn10200 => 90,
             ElfMachine::Pj => 91,
             ElfMachine::OpenRisc => 92,
-            ElfMachine::ArcCompact | ElfMachine::ArcA5 => 93,
+            ElfMachine::ArcCompact => 93,
             ElfMachine::Xtensa => 94,
             ElfMachine::VideoCore => 95,
             ElfMachine::TmmGpp => 96,
