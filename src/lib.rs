@@ -249,6 +249,99 @@ impl From<ElfData> for u8 {
     }
 }
 
+/// The operating system and ABI to which the object is targeted.
+///
+/// Variants may be added in future specifications of the ELF64 format.
+///
+/// Conversion to and from `u8` is lossless except in the case of aliases, in
+/// which case they will be converted to their alias target.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, Eq)]
+pub enum ElfOsAbi {
+    /// UNIX System V ABI.
+    None,
+    /// Alias for UNIX System V ABI.
+    Sysv,
+    /// HP-UX.
+    HpUx,
+    /// NetBSD.
+    NetBsd,
+    /// Object uses GNU ELF extensions.
+    Gnu,
+    /// Compatibility alias for GNU.
+    Linux,
+    /// Sun Solaris.
+    Solaris,
+    /// IBM AIX.
+    Aix,
+    /// SGI Irix.
+    Irix,
+    /// FreeBSD.
+    FreeBsd,
+    /// Compaq TRU64 UNIX.
+    Tru64,
+    /// Novell Modesto.
+    Modesto,
+    /// OpenBSD.
+    OpenBsd,
+    /// ARM EABI.
+    ArmAeabi,
+    /// ARM.
+    Arm,
+    /// Standalone (embedded) application.
+    Standalone,
+    /// Catch-all for any not-yet-defined OSs/ABIs.
+    Other(u8),
+}
+// Must be implemented manually so aliases and Other match.
+impl PartialEq for ElfOsAbi {
+    fn eq(&self, other: &Self) -> bool {
+        u8::from(*self) == u8::from(*other)
+    }
+}
+impl From<ElfOsAbi> for u8 {
+    fn from(value: ElfOsAbi) -> Self {
+        match value {
+            ElfOsAbi::None | ElfOsAbi::Sysv => 0,
+            ElfOsAbi::HpUx => 1,
+            ElfOsAbi::NetBsd => 2,
+            ElfOsAbi::Gnu | ElfOsAbi::Linux => 3,
+            ElfOsAbi::Solaris => 6,
+            ElfOsAbi::Aix => 7,
+            ElfOsAbi::Irix => 8,
+            ElfOsAbi::FreeBsd => 9,
+            ElfOsAbi::Tru64 => 10,
+            ElfOsAbi::Modesto => 11,
+            ElfOsAbi::OpenBsd => 12,
+            ElfOsAbi::ArmAeabi => 64,
+            ElfOsAbi::Arm => 97,
+            ElfOsAbi::Standalone => 255,
+            ElfOsAbi::Other(val) => val,
+        }
+    }
+}
+impl From<u8> for ElfOsAbi {
+    fn from(value: u8) -> Self {
+        match value {
+            0 => ElfOsAbi::None,
+            1 => ElfOsAbi::HpUx,
+            2 => ElfOsAbi::NetBsd,
+            3 => ElfOsAbi::Gnu,
+            6 => ElfOsAbi::Solaris,
+            7 => ElfOsAbi::Aix,
+            8 => ElfOsAbi::Irix,
+            9 => ElfOsAbi::FreeBsd,
+            10 => ElfOsAbi::Tru64,
+            11 => ElfOsAbi::Modesto,
+            12 => ElfOsAbi::OpenBsd,
+            64 => ElfOsAbi::ArmAeabi,
+            97 => ElfOsAbi::Arm,
+            255 => ElfOsAbi::Standalone,
+            val => ElfOsAbi::Other(val),
+        }
+    }
+}
+
 /// A zero-copy, unvalidated view of a 64-bit ELF file header (`Elf64_Ehdr`).
 ///
 /// This struct should be private within the crate, so it's not an issue for
