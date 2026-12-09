@@ -15,13 +15,13 @@ pub const ELF64EHDR_SIZE: usize = 64;
 const EI_NIDENT: usize = 16;
 
 /// First byte of the ELF magic number.
-pub const ELFMAG0: u8 = 0x7f;
+const ELFMAG0: u8 = 0x7f;
 /// Second byte of the ELF magic number.
-pub const ELFMAG1: u8 = b'E';
+const ELFMAG1: u8 = b'E';
 /// Third byte of the ELF magic number.
-pub const ELFMAG2: u8 = b'L';
+const ELFMAG2: u8 = b'L';
 /// Fourth byte of the ELF magic number.
-pub const ELFMAG3: u8 = b'F';
+const ELFMAG3: u8 = b'F';
 /// The ELF magic number bytes. Every valid ELF header begins with these four
 /// bytes in this order.
 pub const ELFMAG: [u8; 4] = [ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3];
