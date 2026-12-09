@@ -342,6 +342,57 @@ impl From<u8> for ElfOsAbi {
     }
 }
 
+/// The object file type.
+///
+/// Variants may be added in future specifications of the ELF64 format.
+///
+/// Conversion to and from `u16` is lossless.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, Eq)]
+pub enum ElfType {
+    /// Unknown file type.
+    None,
+    /// Relocatable file.
+    Rel,
+    /// Executable file.
+    Exec,
+    /// Shared object file.
+    Dyn,
+    /// Core file.
+    Core,
+    /// Catch-all for any not-yet-defined file types.
+    Other(u16),
+}
+impl PartialEq for ElfType {
+    fn eq(&self, other: &Self) -> bool {
+        u16::from(*self) == u16::from(*other)
+    }
+}
+impl From<ElfType> for u16 {
+    fn from(value: ElfType) -> Self {
+        match value {
+            ElfType::None => 0,
+            ElfType::Rel => 1,
+            ElfType::Exec => 2,
+            ElfType::Dyn => 3,
+            ElfType::Core => 4,
+            ElfType::Other(val) => val,
+        }
+    }
+}
+impl From<u16> for ElfType {
+    fn from(value: u16) -> Self {
+        match value {
+            0 => ElfType::None,
+            1 => ElfType::Rel,
+            2 => ElfType::Exec,
+            3 => ElfType::Dyn,
+            4 => ElfType::Core,
+            val => ElfType::Other(val),
+        }
+    }
+}
+
 /// A zero-copy, unvalidated view of a 64-bit ELF file header (`Elf64_Ehdr`).
 ///
 /// This struct should be private within the crate, so it's not an issue for
