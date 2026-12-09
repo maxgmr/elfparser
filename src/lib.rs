@@ -3,6 +3,7 @@
 //! TODO better crate-level docs
 #![no_std]
 
+mod assertions;
 mod error;
 
 pub use error::ParseError;
