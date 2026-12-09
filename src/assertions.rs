@@ -1,7 +1,83 @@
 //! Contains various compile-time assertions to ensure various types and their
 //! fields have proper sizing, alignment, and offsets.
 
-use crate::{EI_NIDENT, EIdent, ELF64EHDR_SIZE, Elf64Ehdr};
+use crate::{EI_NIDENT, EIdent, ELF64EHDR_SIZE, Elf64Ehdr, RawElf64Ehdr};
+
+// Verify that RawElf64Ehdr and Elf64Ehdr are the same size
+const _: () = {
+    assert!(
+        size_of::<RawElf64Ehdr>() == size_of::<Elf64Ehdr>(),
+        "RawElf64Ehdr and Elf64Ehdr must be the same size"
+    );
+};
+
+// Verify that RawElf64Ehdr and its fields have correct size and alignment
+const _: () = {
+    assert!(
+        size_of::<RawElf64Ehdr>() == ELF64EHDR_SIZE,
+        "RawElf64Ehdr must be ELF64EHDR_SIZE bytes"
+    );
+    assert!(
+        align_of::<RawElf64Ehdr>() == 1,
+        "RawElf64Ehdr must have alignment 1"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_ident) == 0,
+        "RawElf64Ehdr must begin with e_ident"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_type) == EI_NIDENT,
+        "RawElf64Ehdr::e_type must be right after e_ident"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_machine) == EI_NIDENT + 2,
+        "RawElf64Ehdr::e_machine must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_version) == EI_NIDENT + 4,
+        "RawElf64Ehdr::e_version must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_entry) == EI_NIDENT + 8,
+        "RawElf64Ehdr::e_entry must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_phoff) == EI_NIDENT + 16,
+        "RawElf64Ehdr::e_phoff must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_shoff) == EI_NIDENT + 24,
+        "RawElf64Ehdr::e_shoff must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_flags) == EI_NIDENT + 32,
+        "RawElf64Ehdr::e_flags must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_ehsize) == EI_NIDENT + 36,
+        "RawElf64Ehdr::e_ehsize must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_phentsize) == EI_NIDENT + 38,
+        "RawElf64Ehdr::e_phentsize must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_phnum) == EI_NIDENT + 40,
+        "RawElf64Ehdr::e_phnum must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_shentsize) == EI_NIDENT + 42,
+        "RawElf64Ehdr::e_shentsize must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_shnum) == EI_NIDENT + 44,
+        "RawElf64Ehdr::e_shnum must have correct offset"
+    );
+    assert!(
+        core::mem::offset_of!(RawElf64Ehdr, e_shstrndx) == EI_NIDENT + 46,
+        "RawElf64Ehdr::e_shstrndx must have correct offset"
+    );
+};
 
 // Verify that Elf64Ehdr and its fields have correct size and alignment
 const _: () = {
@@ -14,59 +90,59 @@ const _: () = {
         "Elf64Ehdr must have alignment 1"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_ident) == 0,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_ident) == 0,
         "Elf64Ehdr must begin with e_ident"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_type) == EI_NIDENT,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_type) == EI_NIDENT,
         "Elf64Ehdr::e_type must be right after e_ident"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_machine) == EI_NIDENT + 2,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_machine) == EI_NIDENT + 2,
         "Elf64Ehdr::e_machine must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_version) == EI_NIDENT + 4,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_version) == EI_NIDENT + 4,
         "Elf64Ehdr::e_version must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_entry) == EI_NIDENT + 8,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_entry) == EI_NIDENT + 8,
         "Elf64Ehdr::e_entry must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_phoff) == EI_NIDENT + 16,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_phoff) == EI_NIDENT + 16,
         "Elf64Ehdr::e_phoff must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_shoff) == EI_NIDENT + 24,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_shoff) == EI_NIDENT + 24,
         "Elf64Ehdr::e_shoff must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_flags) == EI_NIDENT + 32,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_flags) == EI_NIDENT + 32,
         "Elf64Ehdr::e_flags must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_ehsize) == EI_NIDENT + 36,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_ehsize) == EI_NIDENT + 36,
         "Elf64Ehdr::e_ehsize must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_phentsize) == EI_NIDENT + 38,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_phentsize) == EI_NIDENT + 38,
         "Elf64Ehdr::e_phentsize must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_phnum) == EI_NIDENT + 40,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_phnum) == EI_NIDENT + 40,
         "Elf64Ehdr::e_phnum must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_shentsize) == EI_NIDENT + 42,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_shentsize) == EI_NIDENT + 42,
         "Elf64Ehdr::e_shentsize must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_shnum) == EI_NIDENT + 44,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_shnum) == EI_NIDENT + 44,
         "Elf64Ehdr::e_shnum must have correct offset"
     );
     assert!(
-        core::mem::offset_of!(Elf64Ehdr, e_shstrndx) == EI_NIDENT + 46,
+        core::mem::offset_of!(Elf64Ehdr, 0.e_shstrndx) == EI_NIDENT + 46,
         "Elf64Ehdr::e_shstrndx must have correct offset"
     );
 };
