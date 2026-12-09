@@ -183,6 +183,22 @@ impl Elf64Ehdr {
         Ok(header)
     }
 
+    /// Returns the [`Endianness`] of this header's data encoding.
+    ///
+    /// # Correctness
+    ///
+    /// The [`Elf64Ehdr`] data type guarantees that the data encoding is always
+    /// big or little endian, so even though the `else` block is a catch-all, we
+    /// have guaranteed that if `EI_DATA` is not [`ELFDATA2LSB`], it is
+    /// always [`ELFDATA2MSB`].
+    fn endianness(&self) -> Endianness {
+        if self.0.e_ident.ei_data == ELFDATA2LSB {
+            Endianness::Little
+        } else {
+            Endianness::Big
+        }
+    }
+
     // TODO getters -- could probably be implemented via traits/macros because
     // we're basically just converting [u8; {2,4,8}]s to u{16,32,64}s while
     // taking into account Self::endianness.
@@ -295,6 +311,13 @@ struct EIdent {
     ei_pad: [u8; 7],
 }
 
+/// Represents either big-endianness or little-endianness.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Endianness {
+    Little,
+    Big,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,7 +381,7 @@ mod tests {
     #[test]
     fn assert_zero_copy() {
         let bytes = &ELF64_BYTES_LSB;
-        #[expect(clippy::expect_used, reason = "test should panic on failure")]
+        #[expect(clippy::expect_used, reason = "test should panic on parse failure")]
         let parsed = Elf64Ehdr::parse(bytes).expect("Failed to parse Elf64Hdr");
 
         assert!(core::ptr::eq(
@@ -495,6 +518,16 @@ mod tests {
             Elf64Ehdr::parse(&header_bytes(header_big_endian)),
             Err(ParseError::InvalidFileVersion(0x0100_0000))
         );
+    }
+
+    #[test]
+    #[expect(clippy::expect_used, reason = "test should panic on parse failure")]
+    fn check_endianness() {
+        let header_little = Elf64Ehdr::parse(&ELF64_BYTES_LSB).expect("Failed to parse header");
+        assert_eq!(header_little.endianness(), Endianness::Little);
+
+        let header_big = Elf64Ehdr::parse(&ELF64_BYTES_MSB).expect("Failed to parse header");
+        assert_eq!(header_big.endianness(), Endianness::Big);
     }
 
     // -------
