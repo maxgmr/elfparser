@@ -185,6 +185,207 @@ impl Elf64Ehdr {
         Ok(header)
     }
 
+    // -------
+    // Getters
+    // -------
+
+    /// Returns the first byte of this header's ELF magic number.
+    ///
+    /// This value is guaranteed to be `ELFMAG0`.
+    #[must_use]
+    pub fn ei_mag0(&self) -> u8 {
+        self.0.e_ident.ei_mag[0]
+    }
+
+    /// Returns the second byte of this header's ELF magic number.
+    ///
+    /// This value is guaranteed to be `ELFMAG1`.
+    #[must_use]
+    pub fn ei_mag1(&self) -> u8 {
+        self.0.e_ident.ei_mag[1]
+    }
+
+    /// Returns the third byte of this header's ELF magic number.
+    ///
+    /// This value is guaranteed to be `ELFMAG2`.
+    #[must_use]
+    pub fn ei_mag2(&self) -> u8 {
+        self.0.e_ident.ei_mag[2]
+    }
+
+    /// Returns the fourth byte of this header's ELF magic number.
+    ///
+    /// This value is guaranteed to be `ELFMAG3`.
+    #[must_use]
+    pub fn ei_mag3(&self) -> u8 {
+        self.0.e_ident.ei_mag[3]
+    }
+
+    /// Returns this header's architecture.
+    ///
+    /// This value is guaranteed to be `ELFCLASS64`.
+    #[must_use]
+    pub fn ei_class(&self) -> u8 {
+        self.0.e_ident.ei_class
+    }
+
+    /// Returns this header's data encoding.
+    ///
+    /// The return type, [`ElfData`], can be converted to its raw `u8` value via
+    /// [`u8::from`].
+    ///
+    /// The raw value is guaranteed to be either `ELFDATA2LSB` or `ELFDATA2MSB`.
+    #[must_use]
+    pub fn ei_data(&self) -> ElfData {
+        self.endianness()
+    }
+
+    /// Returns this header's ELF specification version number as defined by the
+    /// `EI_VERSION` field.
+    ///
+    /// This value is guaranteed to be `EV_CURRENT`.
+    #[must_use]
+    pub fn ei_version(&self) -> u8 {
+        self.0.e_ident.ei_version
+    }
+
+    /// Returns the operating system and ABI to which this header's object is
+    /// targeted.
+    ///
+    /// The return type, [`ElfOsAbi`], can be converted to its raw `u8` value
+    /// via [`u8::from`].
+    #[must_use]
+    pub fn ei_osabi(&self) -> ElfOsAbi {
+        self.0.e_ident.ei_osabi.into()
+    }
+
+    /// Returns the version of the ABI to which the object is targeted.
+    ///
+    /// The interpretation of this version number is dependent on the ABI
+    /// identified by [`Self::ei_osabi`]. Applications conforming to the
+    /// standard ELF64 specification use the value `0`.
+    #[must_use]
+    pub fn ei_abiversion(&self) -> u8 {
+        self.0.e_ident.ei_abiversion
+    }
+
+    /// Returns the object file type.
+    ///
+    /// The return type, [`ElfType`], can be converted into its raw `u16` value
+    /// via [`u16::from`].
+    #[must_use]
+    pub fn e_type(&self) -> ElfType {
+        self.decode_u16(self.0.e_type).into()
+    }
+
+    /// Returns the required architecture for the file of this header.
+    ///
+    /// The return type, [`ElfMachine`], can be converted into its raw `u16`
+    /// value via [`u16::from`].
+    #[must_use]
+    pub fn e_machine(&self) -> ElfMachine {
+        self.decode_u16(self.0.e_machine).into()
+    }
+
+    /// Returns this header's ELF specification version number as defined by the
+    /// `e_version` field.
+    ///
+    /// This value is guaranteed to be numerically equal to `EV_CURRENT` when
+    /// `EV_CURRENT` is converted to a `u32`.
+    #[must_use]
+    pub fn e_version(&self) -> u32 {
+        self.decode_u32(self.0.e_version)
+    }
+
+    /// Returns the virtual address to which the system first transfers control
+    /// to start the process.
+    ///
+    /// If the file has no associated entry point, this function returns `0`.
+    #[must_use]
+    pub fn e_entry(&self) -> u64 {
+        self.decode_u64(self.0.e_entry)
+    }
+
+    /// Returns the program header table's file offset in bytes.
+    ///
+    /// If the file has no program header table, this function returns `0`.
+    #[must_use]
+    pub fn e_phoff(&self) -> u64 {
+        self.decode_u64(self.0.e_phoff)
+    }
+
+    /// Returns the section header table's file offset in bytes.
+    ///
+    /// If the file has no section header table, this function returns `0`.
+    #[must_use]
+    pub fn e_shoff(&self) -> u64 {
+        self.decode_u64(self.0.e_shoff)
+    }
+
+    /// Returns the processor-specific flags associated with the file.
+    ///
+    /// Currently, no flags have been defined.
+    #[must_use]
+    pub fn e_flags(&self) -> u32 {
+        self.decode_u32(self.0.e_flags)
+    }
+
+    /// Returns the ELF header's size in bytes.
+    ///
+    /// Since this header is an ELF64, this value is guaranteed to be 64.
+    #[must_use]
+    pub fn e_ehsize(&self) -> u16 {
+        self.decode_u16(self.0.e_ehsize)
+    }
+
+    /// Returns the size, in bytes, of one entry in the file's program header
+    /// table.
+    ///
+    /// All entries are the same size.
+    #[must_use]
+    pub fn e_phentsize(&self) -> u16 {
+        self.decode_u16(self.0.e_phentsize)
+    }
+
+    /// Returns the number of entries in the program header table.
+    ///
+    /// If a file has no program header, this function returns `0`.
+    #[must_use]
+    pub fn e_phnum(&self) -> u16 {
+        self.decode_u16(self.0.e_phnum)
+    }
+
+    /// Returns the size, in bytes, of one entry in the file's section header
+    /// table.
+    ///
+    /// All entries are the same size.
+    #[must_use]
+    pub fn e_shentsize(&self) -> u16 {
+        self.decode_u16(self.0.e_shentsize)
+    }
+
+    /// Returns the number of entries in the section header table.
+    ///
+    /// If a file has no section header, this function returns `0`.
+    #[must_use]
+    pub fn e_shnum(&self) -> u16 {
+        self.decode_u16(self.0.e_shnum)
+    }
+
+    /// Returns the section header table index of the entry associated with the
+    /// section name string table.
+    ///
+    /// If the file has no section name string table, this function returns
+    /// `SHN_UNDEF` (`0x0000`).
+    #[must_use]
+    pub fn e_shstrndx(&self) -> u16 {
+        self.decode_u16(self.0.e_shstrndx)
+    }
+
+    // -------
+    // Helpers
+    // -------
+
     /// Decodes two bytes as a `u16` based on the encoding of this header.
     #[must_use]
     fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
@@ -228,10 +429,6 @@ impl Elf64Ehdr {
             ElfData::BigEndian
         }
     }
-
-    // TODO getters -- could probably be implemented via traits/macros because
-    // we're basically just converting [u8; {2,4,8}]s to u{16,32,64}s while
-    // taking into account Self::endianness.
 }
 
 /// A zero-copy, unvalidated view of a 64-bit ELF file header (`Elf64_Ehdr`).
@@ -592,6 +789,179 @@ mod tests {
         let mut header_big = basic_elf64_ehdr_be();
         header_big.0.e_entry = expected.to_be_bytes();
         assert_eq!(header_big.decode_u64(header_big.0.e_entry), expected);
+    }
+
+    #[test]
+    fn ei_mag_getters() {
+        let header = basic_elf64_ehdr_le();
+        assert_eq!(header.ei_mag0(), ELFMAG0);
+        assert_eq!(header.ei_mag1(), ELFMAG1);
+        assert_eq!(header.ei_mag2(), ELFMAG2);
+        assert_eq!(header.ei_mag3(), ELFMAG3);
+    }
+
+    #[test]
+    fn ei_class_getter() {
+        assert_eq!(basic_elf64_ehdr_be().ei_class(), ELFCLASS64);
+    }
+
+    #[test]
+    fn ei_data_getter() {
+        assert_eq!(basic_elf64_ehdr_le().ei_data(), ElfData::LittleEndian);
+        assert_eq!(basic_elf64_ehdr_be().ei_data(), ElfData::BigEndian);
+    }
+
+    #[test]
+    fn ei_version_getter() {
+        assert_eq!(basic_elf64_ehdr_le().ei_version(), EV_CURRENT);
+    }
+
+    #[test]
+    fn ei_osabi_getter() {
+        let mut header = basic_elf64_ehdr_be();
+
+        assert_eq!(header.ei_osabi(), ElfOsAbi::None);
+        assert_eq!(header.ei_osabi(), ElfOsAbi::SYSV);
+        assert_eq!(u8::from(header.ei_osabi()), u8::from(ElfOsAbi::None));
+
+        header.0.e_ident.ei_osabi = ElfOsAbi::Gnu.into();
+        assert_eq!(header.ei_osabi(), ElfOsAbi::Gnu);
+        assert_eq!(header.ei_osabi(), ElfOsAbi::LINUX);
+        assert_eq!(u8::from(header.ei_osabi()), u8::from(ElfOsAbi::LINUX));
+
+        let other_val = 0xab;
+        header.0.e_ident.ei_osabi = other_val;
+        assert_eq!(header.ei_osabi(), ElfOsAbi::Other(other_val));
+        assert_eq!(u8::from(header.ei_osabi()), other_val);
+    }
+
+    #[test]
+    fn ei_abiversion_getter() {
+        assert_eq!(basic_elf64_ehdr_le().ei_abiversion(), 0);
+    }
+
+    #[test]
+    fn ei_type_getter() {
+        let mut header = basic_elf64_ehdr_be();
+
+        assert_eq!(header.e_type(), ElfType::Exec);
+        assert_eq!(u16::from(header.e_type()), u16::from(ElfType::Exec));
+
+        header.0.e_type = u16::from(ElfType::Dyn).to_be_bytes();
+        assert_eq!(header.e_type(), ElfType::Dyn);
+        assert_eq!(u16::from(header.e_type()), u16::from(ElfType::Dyn));
+
+        let other_val: u16 = 0xbeef;
+        header.0.e_type = other_val.to_be_bytes();
+        assert_eq!(header.e_type(), ElfType::Other(other_val));
+        assert_eq!(
+            u16::from(header.e_type()),
+            u16::from(ElfType::Other(other_val))
+        );
+    }
+
+    #[test]
+    fn e_machine_getter() {
+        let mut header = basic_elf64_ehdr_le();
+
+        assert_eq!(header.e_machine(), ElfMachine::X86_64);
+        assert_eq!(u16::from(header.e_machine()), u16::from(ElfMachine::X86_64));
+
+        header.0.e_machine = u16::from(ElfMachine::RiscV).to_le_bytes();
+        assert_eq!(header.e_machine(), ElfMachine::RiscV);
+        assert_eq!(u16::from(header.e_machine()), u16::from(ElfMachine::RiscV));
+
+        let other_val: u16 = 0xbeef;
+        header.0.e_machine = other_val.to_le_bytes();
+        assert_eq!(header.e_machine(), ElfMachine::Other(other_val));
+        assert_eq!(
+            u16::from(header.e_machine()),
+            u16::from(ElfMachine::Other(other_val))
+        );
+    }
+
+    #[test]
+    fn e_version_getter() {
+        assert_eq!(basic_elf64_ehdr_be().e_version(), u32::from(EV_CURRENT));
+    }
+
+    #[test]
+    fn e_entry_getter() {
+        let mut expected = 0x0000_0000_0040_0078;
+        let mut header_little = basic_elf64_ehdr_le();
+        let mut header_big = basic_elf64_ehdr_be();
+
+        assert_eq!(header_little.e_entry(), expected);
+        assert_eq!(header_big.e_entry(), expected);
+
+        expected = 0x1dea_00ab_beef_cafe;
+        header_little.0.e_entry = expected.to_le_bytes();
+        header_big.0.e_entry = expected.to_be_bytes();
+
+        assert_eq!(header_little.e_entry(), expected);
+        assert_eq!(header_big.e_entry(), expected);
+    }
+
+    #[test]
+    fn e_phoff_getter() {
+        let mut header_little = basic_elf64_ehdr_le();
+        let mut header_big = basic_elf64_ehdr_be();
+        let expected: u64 = 0x1dea_00ab_beef_cafe;
+        header_little.0.e_phoff = expected.to_le_bytes();
+        header_big.0.e_phoff = expected.to_be_bytes();
+
+        assert_eq!(header_little.e_phoff(), expected);
+        assert_eq!(header_big.e_phoff(), expected);
+    }
+
+    #[test]
+    fn e_shoff_getter() {
+        let mut header_little = basic_elf64_ehdr_le();
+        let mut header_big = basic_elf64_ehdr_be();
+        let expected: u64 = 0x1dea_00ab_beef_cafe;
+        header_little.0.e_shoff = expected.to_le_bytes();
+        header_big.0.e_shoff = expected.to_be_bytes();
+
+        assert_eq!(header_little.e_shoff(), expected);
+        assert_eq!(header_big.e_shoff(), expected);
+    }
+
+    #[test]
+    fn e_flags_getter() {
+        assert_eq!(basic_elf64_ehdr_be().e_flags(), 0);
+    }
+
+    #[test]
+    fn e_ehsize_getter() {
+        assert_eq!(
+            usize::from(basic_elf64_ehdr_le().e_ehsize()),
+            ELF64EHDR_SIZE
+        );
+    }
+
+    #[test]
+    fn e_phentsize_getter() {
+        assert_eq!(basic_elf64_ehdr_be().e_phentsize(), 0x38);
+    }
+
+    #[test]
+    fn e_phnum_getter() {
+        assert_eq!(basic_elf64_ehdr_le().e_phnum(), 1);
+    }
+
+    #[test]
+    fn e_shentsize_getter() {
+        assert_eq!(basic_elf64_ehdr_be().e_shentsize(), 0x40);
+    }
+
+    #[test]
+    fn e_shnum_getter() {
+        assert_eq!(basic_elf64_ehdr_le().e_shnum(), 0);
+    }
+
+    #[test]
+    fn e_shstrndx_getter() {
+        assert_eq!(basic_elf64_ehdr_be().e_shstrndx(), 0);
     }
 
     // -------
