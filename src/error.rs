@@ -65,13 +65,16 @@ impl core::fmt::Display for ParseError {
 }
 impl core::error::Error for ParseError {}
 
+/// Triggered whenever conversion of a `u8` to a [`crate::ElfData`] fails. This
+/// occurs whenever the `u8` value is not equal to `ELFDATA2LSB` or
+/// `ELFDATA2MSB`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ElfDataConversionError(pub u8);
 impl core::fmt::Display for ElfDataConversionError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(
             f,
-            "value {} is not ELFDATA2LSB ({}) or ELFDATA2MSB ({})",
+            "value {:#04x} is not ELFDATA2LSB ({}) or ELFDATA2MSB ({})",
             self.0, ELFDATA2LSB, ELFDATA2MSB
         )
     }
