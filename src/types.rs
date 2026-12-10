@@ -3,7 +3,7 @@
 
 use crate::{ELFDATA2LSB, ELFDATA2MSB};
 
-/// Data encoding of the processor-specific data in an [`Elf64Ehdr`].
+/// Data encoding of the processor-specific data in a [`crate::Elf64Ehdr`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ElfData {
     /// Two's complement, little-endian.
