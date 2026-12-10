@@ -78,12 +78,20 @@ impl Elf64Ehdr {
     /// Apart from that, this function returns other [`ParseError`]s if the
     /// bytes don't form a valid 64-bit ELF header according to the `Elf64_Ehdr`
     /// specifications.
-    pub fn parse(bytes: &[u8]) -> Result<&Self, ParseError> {
-        let raw_header = RawElf64Ehdr::parse(bytes)?;
+    pub const fn parse(bytes: &[u8]) -> Result<&Self, ParseError> {
+        let raw_header = match RawElf64Ehdr::parse(bytes) {
+            Ok(rh) => rh,
+            Err(e) => {
+                return Err(e);
+            }
+        };
 
         // Header must begin with the ELF magic number.
-        if raw_header.e_ident.ei_mag != ELFMAG {
-            return Err(ParseError::MissingElfMagicNumber(raw_header.e_ident.ei_mag));
+        match raw_header.e_ident.ei_mag {
+            ELFMAG => (),
+            em => {
+                return Err(ParseError::MissingElfMagicNumber(em));
+            }
         }
 
         // `EI_CLASS` must be valid and 64-bit.
@@ -100,8 +108,12 @@ impl Elf64Ehdr {
         }
 
         // `EI_DATA` must be little-endian or big-endian.
-        let ei_data = ElfData::try_from(raw_header.e_ident.ei_data)
-            .map_err(|ElfDataConversionError(n)| ParseError::UnknownEiData(n))?;
+        let ei_data = match ElfData::try_from_raw(raw_header.e_ident.ei_data) {
+            Ok(ed) => ed,
+            Err(ElfDataConversionError(n)) => {
+                return Err(ParseError::UnknownEiData(n));
+            }
+        };
 
         // `EI_VERSION` must be valid.
         if raw_header.e_ident.ei_version != EV_CURRENT {
@@ -110,13 +122,13 @@ impl Elf64Ehdr {
 
         // `e_version` must be valid.
         let e_version = ei_data.decode_u32(raw_header.e_version);
-        if e_version != u32::from(EV_CURRENT) {
+        if e_version != EV_CURRENT as u32 {
             return Err(ParseError::InvalidFileVersion(e_version));
         }
 
         // `e_ehsize` must declare the correct size.
         let e_ehsize = ei_data.decode_u16(raw_header.e_ehsize);
-        if usize::from(e_ehsize) != ELF64EHDR_SIZE {
+        if e_ehsize as usize != ELF64EHDR_SIZE {
             return Err(ParseError::WrongHeaderSize(e_ehsize));
         }
 
@@ -429,7 +441,7 @@ impl RawElf64Ehdr {
     ///
     /// This function returns a [`ParseError::InputTooShort`] if `bytes` is too
     /// short to be a valid [`RawElf64Ehdr`].
-    fn parse(bytes: &[u8]) -> Result<&Self, ParseError> {
+    const fn parse(bytes: &[u8]) -> Result<&Self, ParseError> {
         // There must be enough bytes to parse a header
         if bytes.len() < size_of::<RawElf64Ehdr>() {
             return Err(ParseError::InputTooShort(bytes.len()));
