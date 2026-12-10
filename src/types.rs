@@ -43,24 +43,40 @@ impl ElfData {
             ElfData::BigEndian => u64::from_be_bytes(bytes),
         }
     }
-}
-impl From<ElfData> for u8 {
-    fn from(value: ElfData) -> Self {
-        match value {
+
+    /// Converts this value into its raw `u8` value.
+    #[must_use]
+    pub const fn into_raw(self) -> u8 {
+        match self {
             ElfData::LittleEndian => ELFDATA2LSB,
             ElfData::BigEndian => ELFDATA2MSB,
         }
+    }
+
+    /// Attempts to convert a raw `u8` into an [`ElfData`].
+    ///
+    /// # Errors
+    ///
+    /// This function returns an [`ElfDataConversionError`] if the `u8` is not a
+    /// valid [`ElfData`] value (`ELFDATA2LSB` or `ELFDATA2MSB`).
+    pub const fn try_from_raw(value: u8) -> Result<Self, ElfDataConversionError> {
+        match value {
+            ELFDATA2LSB => Ok(ElfData::LittleEndian),
+            ELFDATA2MSB => Ok(ElfData::BigEndian),
+            val => Err(ElfDataConversionError(val)),
+        }
+    }
+}
+impl From<ElfData> for u8 {
+    fn from(value: ElfData) -> Self {
+        value.into_raw()
     }
 }
 impl TryFrom<u8> for ElfData {
     type Error = ElfDataConversionError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        match value {
-            ELFDATA2LSB => Ok(ElfData::LittleEndian),
-            ELFDATA2MSB => Ok(ElfData::BigEndian),
-            val => Err(ElfDataConversionError(val)),
-        }
+        Self::try_from_raw(value)
     }
 }
 
@@ -109,10 +125,14 @@ impl ElfOsAbi {
     pub const SYSV: Self = Self::None;
     /// Compatibility alias for GNU ([`Self::Gnu`]).
     pub const LINUX: Self = Self::Gnu;
-}
-impl From<ElfOsAbi> for u8 {
-    fn from(value: ElfOsAbi) -> Self {
-        match value {
+
+    /// Converts this value into its raw `u8` value.
+    ///
+    /// Conversion is lossless for all values except `Other(n)` when `n`
+    /// corresponds to a valid [`ElfOsAbi`] variant.
+    #[must_use]
+    pub const fn into_raw(self) -> u8 {
+        match self {
             ElfOsAbi::None => 0,
             ElfOsAbi::HpUx => 1,
             ElfOsAbi::NetBsd => 2,
@@ -130,9 +150,10 @@ impl From<ElfOsAbi> for u8 {
             ElfOsAbi::Other(val) => val,
         }
     }
-}
-impl From<u8> for ElfOsAbi {
-    fn from(value: u8) -> Self {
+
+    /// Converts a raw `u8` into an [`ElfOsAbi`].
+    #[must_use]
+    pub const fn from_raw(value: u8) -> Self {
         match value {
             0 => ElfOsAbi::None,
             1 => ElfOsAbi::HpUx,
@@ -150,6 +171,16 @@ impl From<u8> for ElfOsAbi {
             255 => ElfOsAbi::Standalone,
             val => ElfOsAbi::Other(val),
         }
+    }
+}
+impl From<ElfOsAbi> for u8 {
+    fn from(value: ElfOsAbi) -> Self {
+        value.into_raw()
+    }
+}
+impl From<u8> for ElfOsAbi {
+    fn from(value: u8) -> Self {
+        Self::from_raw(value)
     }
 }
 
@@ -175,9 +206,14 @@ pub enum ElfType {
     /// Catch-all for any not-yet-defined file types.
     Other(u16),
 }
-impl From<ElfType> for u16 {
-    fn from(value: ElfType) -> Self {
-        match value {
+impl ElfType {
+    /// Converts this value into its raw `u16` value.
+    ///
+    /// Conversion is lossless for all values except `Other(n)` when `n`
+    /// corresponds to a valid [`ElfType`] variant.
+    #[must_use]
+    pub const fn into_raw(self) -> u16 {
+        match self {
             ElfType::None => 0,
             ElfType::Rel => 1,
             ElfType::Exec => 2,
@@ -186,9 +222,10 @@ impl From<ElfType> for u16 {
             ElfType::Other(val) => val,
         }
     }
-}
-impl From<u16> for ElfType {
-    fn from(value: u16) -> Self {
+
+    /// Converts a raw `u16` into an [`ElfType`].
+    #[must_use]
+    pub const fn from_raw(value: u16) -> Self {
         match value {
             0 => ElfType::None,
             1 => ElfType::Rel,
@@ -197,6 +234,16 @@ impl From<u16> for ElfType {
             4 => ElfType::Core,
             val => ElfType::Other(val),
         }
+    }
+}
+impl From<ElfType> for u16 {
+    fn from(value: ElfType) -> Self {
+        value.into_raw()
+    }
+}
+impl From<u16> for ElfType {
+    fn from(value: u16) -> Self {
+        Self::from_raw(value)
     }
 }
 
@@ -579,11 +626,15 @@ pub enum ElfMachine {
 impl ElfMachine {
     /// Old spelling/synonym alias for [`Self::ArcCompact`].
     pub const ARC_A5: Self = Self::ArcCompact;
-}
-impl From<ElfMachine> for u16 {
+
+    /// Converts this value into its raw `u16` value.
+    ///
+    /// Conversion is lossless for all values except `Other(n)` when `n`
+    /// corresponds to a valid [`ElfMachine`] variant.
+    #[must_use]
     #[expect(clippy::too_many_lines, reason = "Exhaustive ELF e_machine mapping")]
-    fn from(value: ElfMachine) -> Self {
-        match value {
+    pub const fn into_raw(self) -> u16 {
+        match self {
             ElfMachine::None => 0,
             ElfMachine::M32 => 1,
             ElfMachine::Sparc => 2,
@@ -769,10 +820,11 @@ impl From<ElfMachine> for u16 {
             ElfMachine::Other(val) => val,
         }
     }
-}
-impl From<u16> for ElfMachine {
+
+    /// Converts a raw `u16` into an [`ElfMachine`].
+    #[must_use]
     #[expect(clippy::too_many_lines, reason = "Exhaustive ELF e_machine mapping")]
-    fn from(value: u16) -> Self {
+    pub const fn from_raw(value: u16) -> Self {
         match value {
             0 => ElfMachine::None,
             1 => ElfMachine::M32,
@@ -958,5 +1010,15 @@ impl From<u16> for ElfMachine {
             0x9026 => ElfMachine::Alpha,
             val => ElfMachine::Other(val),
         }
+    }
+}
+impl From<ElfMachine> for u16 {
+    fn from(value: ElfMachine) -> Self {
+        value.into_raw()
+    }
+}
+impl From<u16> for ElfMachine {
+    fn from(value: u16) -> Self {
+        Self::from_raw(value)
     }
 }

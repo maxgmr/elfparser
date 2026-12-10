@@ -265,8 +265,8 @@ impl Elf64Ehdr {
     /// The return type, [`ElfOsAbi`], can be converted to its raw `u8` value
     /// via [`u8::from`].
     #[must_use]
-    pub fn ei_osabi(&self) -> ElfOsAbi {
-        self.0.e_ident.ei_osabi.into()
+    pub const fn ei_osabi(&self) -> ElfOsAbi {
+        ElfOsAbi::from_raw(self.0.e_ident.ei_osabi)
     }
 
     /// Returns the version of the ABI to which the object is targeted.
@@ -284,8 +284,8 @@ impl Elf64Ehdr {
     /// The return type, [`ElfType`], can be converted into its raw `u16` value
     /// via [`u16::from`].
     #[must_use]
-    pub fn e_type(&self) -> ElfType {
-        self.decode_u16(self.0.e_type).into()
+    pub const fn e_type(&self) -> ElfType {
+        ElfType::from_raw(self.decode_u16(self.0.e_type))
     }
 
     /// Returns the required architecture for the file of this header.
@@ -293,8 +293,8 @@ impl Elf64Ehdr {
     /// The return type, [`ElfMachine`], can be converted into its raw `u16`
     /// value via [`u16::from`].
     #[must_use]
-    pub fn e_machine(&self) -> ElfMachine {
-        self.decode_u16(self.0.e_machine).into()
+    pub const fn e_machine(&self) -> ElfMachine {
+        ElfMachine::from_raw(self.decode_u16(self.0.e_machine))
     }
 
     /// Returns this header's ELF specification version number as defined by the
