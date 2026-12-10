@@ -7,7 +7,7 @@ mod assertions;
 mod error;
 mod types;
 
-pub use error::ParseError;
+pub use error::{ElfDataConversionError, ParseError};
 pub use types::{ElfData, ElfMachine, ElfOsAbi, ElfType};
 
 /// Size of [`Elf64Ehdr`].
@@ -100,13 +100,8 @@ impl Elf64Ehdr {
         }
 
         // `EI_DATA` must be little-endian or big-endian.
-        let is_little_endian = match raw_header.e_ident.ei_data {
-            ELFDATA2LSB => true,
-            ELFDATA2MSB => false,
-            ei_data => {
-                return Err(ParseError::UnknownEiData(ei_data));
-            }
-        };
+        let ei_data = ElfData::try_from(raw_header.e_ident.ei_data)
+            .map_err(|ElfDataConversionError(n)| ParseError::UnknownEiData(n))?;
 
         // `EI_VERSION` must be valid.
         if raw_header.e_ident.ei_version != EV_CURRENT {
@@ -114,25 +109,13 @@ impl Elf64Ehdr {
         }
 
         // `e_version` must be valid.
-        // TODO probably should be replaced once a getter is implemented for
-        // `e_version`
-        let e_version = if is_little_endian {
-            u32::from_le_bytes(raw_header.e_version)
-        } else {
-            u32::from_be_bytes(raw_header.e_version)
-        };
+        let e_version = ei_data.decode_u32(raw_header.e_version);
         if e_version != u32::from(EV_CURRENT) {
             return Err(ParseError::InvalidFileVersion(e_version));
         }
 
         // `e_ehsize` must declare the correct size.
-        // TODO probably should be replaced once a getter is implemented for
-        // `e_ehsize`
-        let e_ehsize = if is_little_endian {
-            u16::from_le_bytes(raw_header.e_ehsize)
-        } else {
-            u16::from_be_bytes(raw_header.e_ehsize)
-        };
+        let e_ehsize = ei_data.decode_u16(raw_header.e_ehsize);
         if usize::from(e_ehsize) != ELF64EHDR_SIZE {
             return Err(ParseError::WrongHeaderSize(e_ehsize));
         }
@@ -183,6 +166,24 @@ impl Elf64Ehdr {
         // [1]: https://doc.rust-lang.org/core/ptr/index.html#pointer-to-reference-conversion
         let header = unsafe { &*ptr };
         Ok(header)
+    }
+
+    /// Decodes two bytes as a `u16` based on the encoding of this header.
+    #[must_use]
+    pub fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
+        self.ei_data().decode_u16(bytes)
+    }
+
+    /// Decodes four bytes as a `u32` based on the encoding of this header.
+    #[must_use]
+    pub fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
+        self.ei_data().decode_u32(bytes)
+    }
+
+    /// Decodes eight bytes as a `u64` based on the encoding of this header.
+    #[must_use]
+    pub fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
+        self.ei_data().decode_u64(bytes)
     }
 
     // -------
@@ -237,7 +238,16 @@ impl Elf64Ehdr {
     /// The raw value is guaranteed to be either `ELFDATA2LSB` or `ELFDATA2MSB`.
     #[must_use]
     pub fn ei_data(&self) -> ElfData {
-        self.endianness()
+        // CORRECTNESS:
+        // The [`Elf64Ehdr`] data type guarantees that the data encoding is always
+        // big or little endian, so even though the `else` block is a catch-all, we
+        // have guaranteed that if `EI_DATA` is not [`ELFDATA2LSB`], it is
+        // always [`ELFDATA2MSB`].
+        if self.0.e_ident.ei_data == ELFDATA2LSB {
+            ElfData::LittleEndian
+        } else {
+            ElfData::BigEndian
+        }
     }
 
     /// Returns this header's ELF specification version number as defined by the
@@ -380,54 +390,6 @@ impl Elf64Ehdr {
     #[must_use]
     pub fn e_shstrndx(&self) -> u16 {
         self.decode_u16(self.0.e_shstrndx)
-    }
-
-    // -------
-    // Helpers
-    // -------
-
-    /// Decodes two bytes as a `u16` based on the encoding of this header.
-    #[must_use]
-    fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
-        match self.endianness() {
-            ElfData::LittleEndian => u16::from_le_bytes(bytes),
-            ElfData::BigEndian => u16::from_be_bytes(bytes),
-        }
-    }
-
-    /// Decodes four bytes as a `u32` based on the encoding of this header.
-    #[must_use]
-    fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
-        match self.endianness() {
-            ElfData::LittleEndian => u32::from_le_bytes(bytes),
-            ElfData::BigEndian => u32::from_be_bytes(bytes),
-        }
-    }
-
-    /// Decodes eight bytes as a `u64` based on the encoding of this header.
-    #[must_use]
-    fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
-        match self.endianness() {
-            ElfData::LittleEndian => u64::from_le_bytes(bytes),
-            ElfData::BigEndian => u64::from_be_bytes(bytes),
-        }
-    }
-
-    /// Returns the endianness of this header's data encoding.
-    ///
-    /// # Correctness
-    ///
-    /// The [`Elf64Ehdr`] data type guarantees that the data encoding is always
-    /// big or little endian, so even though the `else` block is a catch-all, we
-    /// have guaranteed that if `EI_DATA` is not [`ELFDATA2LSB`], it is
-    /// always [`ELFDATA2MSB`].
-    #[must_use]
-    fn endianness(&self) -> ElfData {
-        if self.0.e_ident.ei_data == ELFDATA2LSB {
-            ElfData::LittleEndian
-        } else {
-            ElfData::BigEndian
-        }
     }
 }
 
@@ -738,16 +700,6 @@ mod tests {
             Elf64Ehdr::parse(&header_bytes(header_big_endian)),
             Err(ParseError::InvalidFileVersion(0x0100_0000))
         );
-    }
-
-    #[test]
-    #[expect(clippy::expect_used, reason = "test should panic on parse failure")]
-    fn check_endianness() {
-        let header_little = Elf64Ehdr::parse(&ELF64_BYTES_LSB).expect("Failed to parse header");
-        assert_eq!(header_little.endianness(), ElfData::LittleEndian);
-
-        let header_big = Elf64Ehdr::parse(&ELF64_BYTES_MSB).expect("Failed to parse header");
-        assert_eq!(header_big.endianness(), ElfData::BigEndian);
     }
 
     #[test]

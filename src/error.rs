@@ -1,6 +1,6 @@
 //! Defines the various error types associated with this library.
 
-use crate::{ELF64EHDR_SIZE, ELFMAG};
+use crate::{ELF64EHDR_SIZE, ELFDATA2LSB, ELFDATA2MSB, ELFMAG};
 
 /// Represents the different errors which may occur when parsing a
 /// [`crate::Elf64Ehdr`] from an array of bytes.
@@ -64,3 +64,16 @@ impl core::fmt::Display for ParseError {
     }
 }
 impl core::error::Error for ParseError {}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ElfDataConversionError(pub u8);
+impl core::fmt::Display for ElfDataConversionError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "value {} is not ELFDATA2LSB ({}) or ELFDATA2MSB ({})",
+            self.0, ELFDATA2LSB, ELFDATA2MSB
+        )
+    }
+}
+impl core::error::Error for ElfDataConversionError {}

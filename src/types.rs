@@ -1,7 +1,7 @@
 //! Contains the various data types which represent possible field values within
 //! ELF64 headers.
 
-use crate::{ELFDATA2LSB, ELFDATA2MSB};
+use crate::{ELFDATA2LSB, ELFDATA2MSB, ElfDataConversionError};
 
 /// Data encoding of the processor-specific data in a [`crate::Elf64Ehdr`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,12 +16,50 @@ impl ElfData {
     pub const ELFDATA2LSB: Self = Self::LittleEndian;
     /// Alias for [`Self::BigEndian`].
     pub const ELFDATA2MSB: Self = Self::BigEndian;
+
+    /// Decodes two bytes as a `u16` based on this encoding.
+    #[must_use]
+    pub fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
+        match self {
+            ElfData::LittleEndian => u16::from_le_bytes(bytes),
+            ElfData::BigEndian => u16::from_be_bytes(bytes),
+        }
+    }
+
+    /// Decodes four bytes as a `u32` based on this encoding.
+    #[must_use]
+    pub fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
+        match self {
+            ElfData::LittleEndian => u32::from_le_bytes(bytes),
+            ElfData::BigEndian => u32::from_be_bytes(bytes),
+        }
+    }
+
+    /// Decodes eight bytes as a `u64` based on this encoding.
+    #[must_use]
+    pub fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
+        match self {
+            ElfData::LittleEndian => u64::from_le_bytes(bytes),
+            ElfData::BigEndian => u64::from_be_bytes(bytes),
+        }
+    }
 }
 impl From<ElfData> for u8 {
     fn from(value: ElfData) -> Self {
         match value {
             ElfData::LittleEndian => ELFDATA2LSB,
             ElfData::BigEndian => ELFDATA2MSB,
+        }
+    }
+}
+impl TryFrom<u8> for ElfData {
+    type Error = ElfDataConversionError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            ELFDATA2LSB => Ok(ElfData::LittleEndian),
+            ELFDATA2MSB => Ok(ElfData::BigEndian),
+            val => Err(ElfDataConversionError(val)),
         }
     }
 }
