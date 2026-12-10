@@ -170,19 +170,19 @@ impl Elf64Ehdr {
 
     /// Decodes two bytes as a `u16` based on the encoding of this header.
     #[must_use]
-    pub fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
+    pub const fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
         self.ei_data().decode_u16(bytes)
     }
 
     /// Decodes four bytes as a `u32` based on the encoding of this header.
     #[must_use]
-    pub fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
+    pub const fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
         self.ei_data().decode_u32(bytes)
     }
 
     /// Decodes eight bytes as a `u64` based on the encoding of this header.
     #[must_use]
-    pub fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
+    pub const fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
         self.ei_data().decode_u64(bytes)
     }
 
@@ -194,7 +194,7 @@ impl Elf64Ehdr {
     ///
     /// This value is guaranteed to be `ELFMAG0`.
     #[must_use]
-    pub fn ei_mag0(&self) -> u8 {
+    pub const fn ei_mag0(&self) -> u8 {
         self.0.e_ident.ei_mag[0]
     }
 
@@ -202,7 +202,7 @@ impl Elf64Ehdr {
     ///
     /// This value is guaranteed to be `ELFMAG1`.
     #[must_use]
-    pub fn ei_mag1(&self) -> u8 {
+    pub const fn ei_mag1(&self) -> u8 {
         self.0.e_ident.ei_mag[1]
     }
 
@@ -210,7 +210,7 @@ impl Elf64Ehdr {
     ///
     /// This value is guaranteed to be `ELFMAG2`.
     #[must_use]
-    pub fn ei_mag2(&self) -> u8 {
+    pub const fn ei_mag2(&self) -> u8 {
         self.0.e_ident.ei_mag[2]
     }
 
@@ -218,7 +218,7 @@ impl Elf64Ehdr {
     ///
     /// This value is guaranteed to be `ELFMAG3`.
     #[must_use]
-    pub fn ei_mag3(&self) -> u8 {
+    pub const fn ei_mag3(&self) -> u8 {
         self.0.e_ident.ei_mag[3]
     }
 
@@ -226,7 +226,7 @@ impl Elf64Ehdr {
     ///
     /// This value is guaranteed to be `ELFCLASS64`.
     #[must_use]
-    pub fn ei_class(&self) -> u8 {
+    pub const fn ei_class(&self) -> u8 {
         self.0.e_ident.ei_class
     }
 
@@ -237,7 +237,7 @@ impl Elf64Ehdr {
     ///
     /// The raw value is guaranteed to be either `ELFDATA2LSB` or `ELFDATA2MSB`.
     #[must_use]
-    pub fn ei_data(&self) -> ElfData {
+    pub const fn ei_data(&self) -> ElfData {
         // CORRECTNESS:
         // The [`Elf64Ehdr`] data type guarantees that the data encoding is always
         // big or little endian, so even though the `else` block is a catch-all, we
@@ -255,7 +255,7 @@ impl Elf64Ehdr {
     ///
     /// This value is guaranteed to be `EV_CURRENT`.
     #[must_use]
-    pub fn ei_version(&self) -> u8 {
+    pub const fn ei_version(&self) -> u8 {
         self.0.e_ident.ei_version
     }
 
@@ -275,7 +275,7 @@ impl Elf64Ehdr {
     /// identified by [`Self::ei_osabi`]. Applications conforming to the
     /// standard ELF64 specification use the value `0`.
     #[must_use]
-    pub fn ei_abiversion(&self) -> u8 {
+    pub const fn ei_abiversion(&self) -> u8 {
         self.0.e_ident.ei_abiversion
     }
 
@@ -303,7 +303,7 @@ impl Elf64Ehdr {
     /// This value is guaranteed to be numerically equal to `EV_CURRENT` when
     /// `EV_CURRENT` is converted to a `u32`.
     #[must_use]
-    pub fn e_version(&self) -> u32 {
+    pub const fn e_version(&self) -> u32 {
         self.decode_u32(self.0.e_version)
     }
 
@@ -312,7 +312,7 @@ impl Elf64Ehdr {
     ///
     /// If the file has no associated entry point, this function returns `0`.
     #[must_use]
-    pub fn e_entry(&self) -> u64 {
+    pub const fn e_entry(&self) -> u64 {
         self.decode_u64(self.0.e_entry)
     }
 
@@ -320,7 +320,7 @@ impl Elf64Ehdr {
     ///
     /// If the file has no program header table, this function returns `0`.
     #[must_use]
-    pub fn e_phoff(&self) -> u64 {
+    pub const fn e_phoff(&self) -> u64 {
         self.decode_u64(self.0.e_phoff)
     }
 
@@ -328,7 +328,7 @@ impl Elf64Ehdr {
     ///
     /// If the file has no section header table, this function returns `0`.
     #[must_use]
-    pub fn e_shoff(&self) -> u64 {
+    pub const fn e_shoff(&self) -> u64 {
         self.decode_u64(self.0.e_shoff)
     }
 
@@ -336,7 +336,7 @@ impl Elf64Ehdr {
     ///
     /// Currently, no flags have been defined.
     #[must_use]
-    pub fn e_flags(&self) -> u32 {
+    pub const fn e_flags(&self) -> u32 {
         self.decode_u32(self.0.e_flags)
     }
 
@@ -344,7 +344,7 @@ impl Elf64Ehdr {
     ///
     /// Since this header is an ELF64, this value is guaranteed to be 64.
     #[must_use]
-    pub fn e_ehsize(&self) -> u16 {
+    pub const fn e_ehsize(&self) -> u16 {
         self.decode_u16(self.0.e_ehsize)
     }
 
@@ -353,7 +353,7 @@ impl Elf64Ehdr {
     ///
     /// All entries are the same size.
     #[must_use]
-    pub fn e_phentsize(&self) -> u16 {
+    pub const fn e_phentsize(&self) -> u16 {
         self.decode_u16(self.0.e_phentsize)
     }
 
@@ -361,7 +361,7 @@ impl Elf64Ehdr {
     ///
     /// If a file has no program header, this function returns `0`.
     #[must_use]
-    pub fn e_phnum(&self) -> u16 {
+    pub const fn e_phnum(&self) -> u16 {
         self.decode_u16(self.0.e_phnum)
     }
 
@@ -370,7 +370,7 @@ impl Elf64Ehdr {
     ///
     /// All entries are the same size.
     #[must_use]
-    pub fn e_shentsize(&self) -> u16 {
+    pub const fn e_shentsize(&self) -> u16 {
         self.decode_u16(self.0.e_shentsize)
     }
 
@@ -378,7 +378,7 @@ impl Elf64Ehdr {
     ///
     /// If a file has no section header, this function returns `0`.
     #[must_use]
-    pub fn e_shnum(&self) -> u16 {
+    pub const fn e_shnum(&self) -> u16 {
         self.decode_u16(self.0.e_shnum)
     }
 
@@ -388,7 +388,7 @@ impl Elf64Ehdr {
     /// If the file has no section name string table, this function returns
     /// `SHN_UNDEF` (`0x0000`).
     #[must_use]
-    pub fn e_shstrndx(&self) -> u16 {
+    pub const fn e_shstrndx(&self) -> u16 {
         self.decode_u16(self.0.e_shstrndx)
     }
 }

@@ -19,7 +19,7 @@ impl ElfData {
 
     /// Decodes two bytes as a `u16` based on this encoding.
     #[must_use]
-    pub fn decode_u16(&self, bytes: [u8; 2]) -> u16 {
+    pub const fn decode_u16(self, bytes: [u8; 2]) -> u16 {
         match self {
             ElfData::LittleEndian => u16::from_le_bytes(bytes),
             ElfData::BigEndian => u16::from_be_bytes(bytes),
@@ -28,7 +28,7 @@ impl ElfData {
 
     /// Decodes four bytes as a `u32` based on this encoding.
     #[must_use]
-    pub fn decode_u32(&self, bytes: [u8; 4]) -> u32 {
+    pub const fn decode_u32(self, bytes: [u8; 4]) -> u32 {
         match self {
             ElfData::LittleEndian => u32::from_le_bytes(bytes),
             ElfData::BigEndian => u32::from_be_bytes(bytes),
@@ -37,7 +37,7 @@ impl ElfData {
 
     /// Decodes eight bytes as a `u64` based on this encoding.
     #[must_use]
-    pub fn decode_u64(&self, bytes: [u8; 8]) -> u64 {
+    pub const fn decode_u64(self, bytes: [u8; 8]) -> u64 {
         match self {
             ElfData::LittleEndian => u64::from_le_bytes(bytes),
             ElfData::BigEndian => u64::from_be_bytes(bytes),
