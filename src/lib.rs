@@ -258,7 +258,8 @@ impl Elf64Ehdr {
         //    must be passed into this function, so we know that no
         //    `&mut RawElf64Ehdr`s exist for `'a`. Additionally, the returned
         //    reference's lifetime is bound to `raw_header`, so it is not
-        //    unbounded.
+        //    unbounded. Finally, neither `[u8]` nor `RawElf64Ehdr` contain any
+        //    `UnsafeCell.`
         //
         // [1]: https://doc.rust-lang.org/core/ptr/index.html#pointer-to-reference-conversion
         let header = unsafe { &*ptr };
@@ -572,7 +573,8 @@ impl RawElf64Ehdr {
         //    A `&mut T` can't exist alongside any `&Ts`. A `&'a [u8]` must be
         //    passed into this function, so we know that no `&mut[u8]`s exist
         //    for `'a`. Additionally, the returned reference's lifetime is bound
-        //    to `bytes`, so it is not unbounded.
+        //    to `bytes`, so it is not unbounded. Finally, `[u8]` does not
+        //    contain any `UnsafeCell`.
         //
         // [1]: https://doc.rust-lang.org/core/ptr/index.html#pointer-to-reference-conversion
         let header = unsafe { &*ptr };
