@@ -413,6 +413,66 @@ fn prove_elfosabi_conversion() {
     }
 }
 
+/// Proves the following for [`ElfType`]:
+///
+/// - Every `u16` can be converted to its corresponding [`ElfType`] and back
+///   again losslessly,
+/// - Every possible [`ElfType`] value, except for [`ElfType::Other(n)`] where
+///   `n` corresponds to a non-`Other` variant, can be converted to its
+///   corresponding `u16` and back again losslessly,
+/// - Every [`ElfType::Other(n)`] where `n` corresponds to a non-`Other`
+///   variant will be converted to that variant when converted to a `u16` and
+///   back again,
+/// - [`ElfType::from_raw`] never returns [`ElfType::Other`] over a named
+///   variant,
+/// - [`ElfType::from_raw`] can produce all named variants and at least one
+///   non-zero `Other`.
+#[kani::proof]
+fn prove_elftype_conversion() {
+    // --------------------
+    // u16 -> ElfType -> u16
+    // --------------------
+    let input: u16 = kani::any();
+    let et_from_input = ElfType::from_raw(input);
+
+    // Prove `from_raw` can produce all named variants
+    kani::cover!(matches!(et_from_input, ElfType::None));
+    kani::cover!(matches!(et_from_input, ElfType::Rel));
+    kani::cover!(matches!(et_from_input, ElfType::Exec));
+    kani::cover!(matches!(et_from_input, ElfType::Dyn));
+    kani::cover!(matches!(et_from_input, ElfType::Core));
+    // Prove `from_raw` can produce at least one non-zero `Other`
+    kani::cover!(matches!(et_from_input, ElfType::Other(n) if n > 0));
+
+    // Prove lossless `u16` -> `ElfType` -> `u16` conversion
+    assert!(et_from_input.into_raw() == input);
+
+    // --------------------------
+    // ElfType -> u16 -> ElfType
+    // --------------------------
+
+    let et: ElfType = kani::any();
+    // Ensure both `Other`s and named variants are represented
+    kani::cover!(matches!(et, ElfType::Other(_)));
+    kani::cover!(!matches!(et, ElfType::Other(_)));
+
+    let input_from_et = et.into_raw();
+    let et_input_et = ElfType::from_raw(input_from_et);
+    match et {
+        ElfType::Other(n) => {
+            // Prove that `Other(n)`s either get preserved losslessly when `n` doesn't
+            // correspond to a named variant or get converted to that named variant
+            // otherwise
+            assert!(input_from_et == n);
+            assert!(et_input_et == ElfType::from_raw(n));
+        }
+        _ => {
+            // Prove lossless `ElfType` -> `u16` -> `ElfType` conversion
+            assert!(et_input_et == et);
+        }
+    }
+}
+
 // -------
 // Helpers
 // -------
