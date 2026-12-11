@@ -5,6 +5,8 @@
 
 mod assertions;
 mod error;
+#[cfg(kani)]
+mod proofs;
 mod types;
 
 pub use error::{ElfDataConversionError, ParseError};
