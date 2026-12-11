@@ -208,6 +208,90 @@ fn prove_parse_validation_sound_complete() {
     }
 }
 
+/// Proves that, for all possible field values, in both big-endian and
+/// little-endian encoding, [`Elf64Ehdr`] getter functions return the accurate
+/// value.
+#[kani::proof]
+fn prove_getter_accuracy() {
+    // Check all possible combinations of 64 input bytes
+    let bytes: [u8; ELF64EHDR_SIZE] = kani::any();
+    let hdr_result = Elf64Ehdr::parse(&bytes);
+
+    // Ensure both `Ok(_)` and `Err(_)` are returned at least once
+    kani::cover!(hdr_result.is_ok());
+    kani::cover!(!hdr_result.is_ok());
+
+    if let Ok(hdr) = hdr_result {
+        // Ensure both little-endian and big-endian headers are returned at
+        // least once each
+        kani::cover!(bytes[5] == ELFDATA2LSB && u8::from(hdr.ei_data()) == ELFDATA2LSB);
+        kani::cover!(bytes[5] == ELFDATA2MSB && u8::from(hdr.ei_data()) == ELFDATA2MSB);
+
+        // Get endianness
+        let is_little_endian = bytes[5] == ELFDATA2LSB;
+
+        // Ensure getters match ELF header
+        assert!(hdr.ei_mag0() == bytes[0]);
+        assert!(hdr.ei_mag1() == bytes[1]);
+        assert!(hdr.ei_mag2() == bytes[2]);
+        assert!(hdr.ei_mag3() == bytes[3]);
+
+        // Ensure architecture matches
+        assert!(hdr.ei_class() == bytes[4]);
+
+        // Ensure data encoding matches
+        assert!(u8::from(hdr.ei_data()) == bytes[5]);
+
+        // Ensure ELF spec version number matches
+        assert!(hdr.ei_version() == bytes[6]);
+
+        // Ensure OS and ABI matches
+        assert!(u8::from(hdr.ei_osabi()) == bytes[7]);
+
+        // Ensure ABI version matches
+        assert!(hdr.ei_abiversion() == bytes[8]);
+
+        // Ensure object file type matches
+        assert!(u16::from(hdr.e_type()) == spec_u16(&bytes, 16, is_little_endian));
+
+        // Ensure architecture matches
+        assert!(u16::from(hdr.e_machine()) == spec_u16(&bytes, 18, is_little_endian));
+
+        // Ensure version matches
+        assert!(hdr.e_version() == spec_u32(&bytes, 20, is_little_endian));
+
+        // Ensure entry point matches
+        assert!(hdr.e_entry() == spec_u64(&bytes, 24, is_little_endian));
+
+        // Ensure program header table offset matches
+        assert!(hdr.e_phoff() == spec_u64(&bytes, 32, is_little_endian));
+
+        // Ensure section header table offset matches
+        assert!(hdr.e_shoff() == spec_u64(&bytes, 40, is_little_endian));
+
+        // Ensure processor flags match
+        assert!(hdr.e_flags() == spec_u32(&bytes, 48, is_little_endian));
+
+        // Ensure ELF header size matches
+        assert!(hdr.e_ehsize() == spec_u16(&bytes, 52, is_little_endian));
+
+        // Ensure program header entry size matches
+        assert!(hdr.e_phentsize() == spec_u16(&bytes, 54, is_little_endian));
+
+        // Ensure program header entry count matches
+        assert!(hdr.e_phnum() == spec_u16(&bytes, 56, is_little_endian));
+
+        // Ensure section header entry size matches
+        assert!(hdr.e_shentsize() == spec_u16(&bytes, 58, is_little_endian));
+
+        // Ensure section header entry count matches
+        assert!(hdr.e_shnum() == spec_u16(&bytes, 60, is_little_endian));
+
+        // Ensure section name string table index matches
+        assert!(hdr.e_shstrndx() == spec_u16(&bytes, 62, is_little_endian));
+    }
+}
+
 // -------
 // Helpers
 // -------
