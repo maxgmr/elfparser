@@ -5,6 +5,7 @@ use crate::{ELFDATA2LSB, ELFDATA2MSB, ElfDataConversionError};
 
 /// Data encoding of the processor-specific data in a [`crate::Elf64Ehdr`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub enum ElfData {
     /// Two's complement, little-endian.
     LittleEndian,
@@ -88,6 +89,7 @@ impl TryFrom<u8> for ElfData {
 /// corresponds to a valid variant, is converted to `u8` and back again.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub enum ElfOsAbi {
     /// UNIX System V ABI.
     None,
@@ -192,6 +194,7 @@ impl From<u8> for ElfOsAbi {
 /// corresponds to a valid variant, is converted to `u16` and back again.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub enum ElfType {
     /// Unknown file type.
     None,
@@ -255,6 +258,7 @@ impl From<u16> for ElfType {
 /// corresponds to a valid variant, is converted to `u16` and back again.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub enum ElfMachine {
     /// No machine.
     None,
