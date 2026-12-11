@@ -1,6 +1,80 @@
-//! Zero-copy ELF64 file header parser
+//! Zero-copy ELF64 file header parser with no other dependencies.
 //!
-//! TODO better crate-level docs
+//! Raw byte parsing verified to be sound with
+//! [Kani](https://github.com/model-checking/kani).
+//!
+//! Can be used in `no_std` contexts.
+//!
+//! [`Elf64Ehdr::parse`] is `const`, so ELF64 headers can be parsed and
+//! validated at compile time.
+//!
+//! # Examples
+//!
+//! Parse an ELF64 header and read its fields:
+//!
+//! ```
+//! # use elfparser::{Elf64Ehdr, ParseError, ElfMachine, ElfType};
+//! #
+//! # fn main() -> Result<(), ParseError> {
+//! # const bytes: [u8; 64] = [
+//! #   // ELF header
+//! #   0x7f, b'E', b'L', b'F',
+//! #   // EI_CLASS: 64-bit
+//! #   0x02,
+//! #   // EI_DATA: little-endian
+//! #   0x01,
+//! #   // EI_VERSION: 1
+//! #   0x01,
+//! #   // EI_OSABI: System V
+//! #   0x00,
+//! #   // EI_ABIVERSION: 0
+//! #   0x00,
+//! #   // EI_PAD
+//! #   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+//! #   
+//! #   // e_type: executable file
+//! #   0x02, 0x00,
+//! #   // e_machine: x86-64
+//! #   0x3e, 0x00,
+//! #   // e_version: 1
+//! #   0x01, 0x00, 0x00, 0x00,
+//! #   
+//! #   // e_entry: 0x401000
+//! #   0x00, 0x10, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00,
+//! #   // e_phoff: 64 bytes
+//! #   0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+//! #   // e_shoff: none
+//! #   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+//! #   
+//! #   // e_flags: none
+//! #   0x00, 0x00, 0x00, 0x00,
+//! #   // e_ehsize: 64 bytes
+//! #   0x40, 0x00,
+//! #   // e_phentsize: 56 bytes
+//! #   0x38, 0x00,
+//! #   // e_phnum: 1 entry
+//! #   0x01, 0x00,
+//! #   // e_shentsize: 64 bytes
+//! #   0x40, 0x00,
+//! #   // e_shnum: 0 entries
+//! #   0x00, 0x00,
+//! #   // e_shstrndx: 0
+//! #   0x00, 0x00
+//! # ];
+//! // Parse a header
+//! let hdr = Elf64Ehdr::parse(&bytes)?;
+//!
+//! // Read some fields...
+//!
+//! // ...is the executable for x86-64?
+//! assert_eq!(hdr.e_machine(), ElfMachine::X86_64);
+//! // ...is the entry point above a certain offset?
+//! assert!(hdr.e_entry() > 0x0040_0000);
+//! // ...this executable isn't a shared object, right?
+//! assert!(hdr.e_type() != ElfType::Dyn);
+//! # Ok(())
+//! # }
+//! ```
 #![no_std]
 
 mod assertions;
