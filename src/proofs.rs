@@ -498,6 +498,9 @@ fn prove_elfmachine_conversion() {
     // Prove lossless `u16` -> `ElfMachine` -> `u16` conversion
     assert!(em_from_input.into_raw() == input);
 
+    // Prove `from_raw` produces at least one non-zero `Other`
+    kani::cover!(matches!(em_from_input, ElfMachine::Other(n) if n > 0));
+
     // --------------------------
     // ElfMachine -> u16 -> ElfMachine
     // --------------------------
