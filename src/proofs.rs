@@ -2,7 +2,7 @@
 
 use crate::{
     ELF64EHDR_SIZE, ELFCLASS32, ELFCLASS64, ELFDATA2LSB, ELFDATA2MSB, EV_CURRENT, Elf64Ehdr,
-    ParseError,
+    ElfData, ElfDataConversionError, ElfMachine, ElfOsAbi, ElfType, ParseError,
 };
 
 /// Proves that, for all possible input bytes, and sizes 0..=72 and
@@ -289,6 +289,52 @@ fn prove_getter_accuracy() {
 
         // Ensure section name string table index matches
         assert!(hdr.e_shstrndx() == spec_u16(&bytes, 62, is_little_endian));
+    }
+}
+
+/// Proves, for [`ElfData`], that
+///
+/// - [`ElfData::try_from_raw`] returns `Ok(_)` if and only if the input value
+///   is valid; i.e., all valid values are accepted and all invalid values are
+///   rejected,
+/// - If [`ElfData::try_from_raw`] returns `Ok(val)`, `val` is always the value
+///   corresponding to the input,
+/// - If [`ElfData::try_from_raw`] returns `Err(e)`, `e` is
+///   [`ElfDataConversionError(b)`] where `b` is the original input value,
+/// - [`ElfData::into_raw`] always returns the correct value, and
+/// - All valid [`ElfData`] variants can be converted back and forth losslessly.
+#[kani::proof]
+fn prove_elfdata_conversion() {
+    let byte: u8 = kani::any();
+    let elf_data: ElfData = kani::any();
+
+    // Ensure that kani generated both variants
+    kani::cover!(matches!(elf_data, ElfData::LittleEndian));
+    kani::cover!(matches!(elf_data, ElfData::BigEndian));
+
+    // Ensure that `ElfData::try_from_raw` is sound and complete
+    match ElfData::try_from_raw(byte) {
+        Ok(ed) => {
+            // If it returns `Ok(_)`, the value must be valid
+            match ed {
+                // If if returns `Ok(_)`, the value must match the input
+                ElfData::LittleEndian => assert!(byte == ELFDATA2LSB),
+                ElfData::BigEndian => assert!(byte == ELFDATA2MSB),
+            }
+
+            // Ensure `ElfData` can be converted back and forth losslessly
+            let ed2raw = ed.into_raw();
+            assert!(ed2raw == byte);
+            let ed2_result = ElfData::try_from_raw(ed2raw);
+            assert!(matches!(ed2_result, Ok(ed)));
+        }
+        Err(e) => {
+            // If it returns `Err(_)`, the value must be invalid
+            assert!(!matches!(byte, ELFDATA2LSB | ELFDATA2MSB));
+            // If it returns `Err(e)`, `e` is `ElfDataConversionError(b)` where
+            // `b` is the original input value
+            assert!(e == ElfDataConversionError(byte));
+        }
     }
 }
 
