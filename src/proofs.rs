@@ -344,6 +344,75 @@ fn prove_elfdata_conversion() {
     }
 }
 
+/// Proves the following for [`ElfOsAbi`]:
+///
+/// - Every `u8` can be converted to its corresponding [`ElfOsAbi`] and back
+///   again losslessly,
+/// - Every possible [`ElfOsAbi`] value, except for [`ElfOsAbi::Other(n)`] where
+///   `n` corresponds to a non-`Other` variant, can be converted to its
+///   corresponding `u8` and back again losslessly,
+/// - Every [`ElfOsAbi::Other(n)`] where `n` corresponds to a non-`Other`
+///   variant will be converted to that variant when converted to a `u8` and
+///   back again,
+/// - [`ElfOsAbi::from_raw`] never returns [`ElfOsAbi::Other`] over a named
+///   variant,
+/// - [`ElfOsAbi::from_raw`] can produce all named variants and at least one
+///   non-zero `Other`.
+#[kani::proof]
+fn prove_elfosabi_conversion() {
+    // --------------------
+    // u8 -> ElfOsAbi -> u8
+    // --------------------
+    let byte: u8 = kani::any();
+    let eoa_from_byte = ElfOsAbi::from_raw(byte);
+
+    // Prove `from_raw` can produce all named variants
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::None));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::HpUx));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::NetBsd));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Gnu));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Solaris));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Aix));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Irix));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::FreeBsd));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Tru64));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Modesto));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::OpenBsd));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::ArmAeabi));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Arm));
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Standalone));
+    // Prove `from_raw` can produce at least one non-zero `Other`
+    kani::cover!(matches!(eoa_from_byte, ElfOsAbi::Other(n) if n > 0));
+
+    // Prove lossless `u8` -> `ElfOsAbi` -> `u8` conversion
+    assert!(eoa_from_byte.into_raw() == byte);
+
+    // --------------------------
+    // ElfOsAbi -> u8 -> ElfOsAbi
+    // --------------------------
+
+    let eoa: ElfOsAbi = kani::any();
+    // Ensure both `Other`s and named variants are represented
+    kani::cover!(matches!(eoa, ElfOsAbi::Other(_)));
+    kani::cover!(!matches!(eoa, ElfOsAbi::Other(_)));
+
+    let byte_from_eoa = eoa.into_raw();
+    let eoa_byte_eoa = ElfOsAbi::from_raw(byte_from_eoa);
+    match eoa {
+        ElfOsAbi::Other(n) => {
+            // Prove that `Other(n)`s either get preserved losslessly when `n` doesn't
+            // correspond to a named variant or get converted to that named variant
+            // otherwise
+            assert!(byte_from_eoa == n);
+            assert!(eoa_byte_eoa == ElfOsAbi::from_raw(n));
+        }
+        _ => {
+            // Prove lossless `ElfOsAbi` -> `u8` -> `ElfOsAbi` conversion
+            assert!(eoa_byte_eoa == eoa);
+        }
+    }
+}
+
 // -------
 // Helpers
 // -------
