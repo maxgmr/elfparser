@@ -400,9 +400,9 @@ fn prove_elfosabi_conversion() {
     let eoa_byte_eoa = ElfOsAbi::from_raw(byte_from_eoa);
     match eoa {
         ElfOsAbi::Other(n) => {
-            // Prove that `Other(n)`s either get preserved losslessly when `n` doesn't
-            // correspond to a named variant or get converted to that named variant
-            // otherwise
+            // Prove that `Other(n)`s either get preserved losslessly when `n`
+            // doesn't correspond to a named variant or get converted to that
+            // named variant otherwise
             assert!(byte_from_eoa == n);
             assert!(eoa_byte_eoa == ElfOsAbi::from_raw(n));
         }
@@ -460,9 +460,9 @@ fn prove_elftype_conversion() {
     let et_input_et = ElfType::from_raw(input_from_et);
     match et {
         ElfType::Other(n) => {
-            // Prove that `Other(n)`s either get preserved losslessly when `n` doesn't
-            // correspond to a named variant or get converted to that named variant
-            // otherwise
+            // Prove that `Other(n)`s either get preserved losslessly when `n`
+            // doesn't correspond to a named variant or get converted to that
+            // named variant otherwise
             assert!(input_from_et == n);
             assert!(et_input_et == ElfType::from_raw(n));
         }
