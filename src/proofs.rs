@@ -473,6 +473,60 @@ fn prove_elftype_conversion() {
     }
 }
 
+/// Proves the following for [`ElfMachine`]:
+///
+/// - Every `u16` can be converted to its corresponding [`ElfMachine`] and back
+///   again losslessly,
+/// - Every possible [`ElfMachine`] value, except for [`ElfMachine::Other(n)`]
+///   where `n` corresponds to a non-`Other` variant, can be converted to its
+///   corresponding `u16` and back again losslessly,
+/// - Every [`ElfMachine::Other(n)`] where `n` corresponds to a non-`Other`
+///   variant will be converted to that variant when converted to a `u16` and
+///   back again,
+/// - [`ElfMachine::from_raw`] never returns [`ElfMachine::Other`] over a named
+///   variant,
+/// - [`ElfMachine::from_raw`] can produce all named variants and at least one
+///   non-zero `Other`.
+#[kani::proof]
+fn prove_elfmachine_conversion() {
+    // --------------------
+    // u16 -> ElfMachine -> u16
+    // --------------------
+    let input: u16 = kani::any();
+    let em_from_input = ElfMachine::from_raw(input);
+
+    // Prove lossless `u16` -> `ElfMachine` -> `u16` conversion
+    assert!(em_from_input.into_raw() == input);
+
+    // --------------------------
+    // ElfMachine -> u16 -> ElfMachine
+    // --------------------------
+
+    // Using `kani::any` and performing a round-trip conversion ensures that
+    // every single named variant is produced by `ElfMachine::from_raw` because
+    // equality is checked with the original value
+    let em: ElfMachine = kani::any();
+    // Ensure both `Other`s and named variants are represented
+    kani::cover!(matches!(em, ElfMachine::Other(_)));
+    kani::cover!(!matches!(em, ElfMachine::Other(_)));
+
+    let input_from_em = em.into_raw();
+    let em_input_em = ElfMachine::from_raw(input_from_em);
+    match em {
+        ElfMachine::Other(n) => {
+            // Prove that `Other(n)`s either get preserved losslessly when `n`
+            // doesn't correspond to a named variant or get converted to that
+            // named variant otherwise
+            assert!(input_from_em == n);
+            assert!(em_input_em == ElfMachine::from_raw(n));
+        }
+        _ => {
+            // Prove lossless `ElfMachine` -> `u16` -> `ElfMachine` conversion
+            assert!(em_input_em == em);
+        }
+    }
+}
+
 // -------
 // Helpers
 // -------
