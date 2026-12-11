@@ -5,8 +5,8 @@ use crate::{
     ParseError,
 };
 
-/// Proves that, for all possible input bytes, and different sizes and
-/// alignments of input bytes, [`Elf64Ehdr::parse`]
+/// Proves that, for all possible input bytes, and sizes 0..=72 and
+/// alignments 0..=8 of input bytes, [`Elf64Ehdr::parse`]
 ///
 /// - does not encounter undefined behaviour,
 /// - does not panic,
