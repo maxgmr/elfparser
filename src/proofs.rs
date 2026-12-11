@@ -1,6 +1,9 @@
 //! Contains the various proofs proving certain behaviour for this library.
 
-use crate::{ELF64EHDR_SIZE, Elf64Ehdr, ParseError};
+use crate::{
+    ELF64EHDR_SIZE, ELFCLASS32, ELFCLASS64, ELFDATA2LSB, ELFDATA2MSB, EV_CURRENT, Elf64Ehdr,
+    ParseError,
+};
 
 /// Proves that, for all possible input bytes, and different sizes and
 /// alignments of input bytes, [`Elf64Ehdr::parse`]
@@ -64,6 +67,171 @@ fn prove_parse_inputs() {
                 core::ptr::from_ref(hdr).cast::<u8>(),
                 bytes[start..end].as_ptr()
             ));
+        }
+    }
+}
+
+/// Proves the soundness and completeness of [`Elf64Ehdr::parse`]'s validation
+/// by proving that, for any combination of input bytes, [`Elf64Ehdr::parse`]
+///
+/// - returns `Ok(_)` if and only if *all* the following header invariants hold:
+///   1. The ELF header magic number is present and valid.
+///   2. `EI_CLASS` is `ELFCLASS64`.
+///   3. `EI_DATA` is either `ELFDATA2LSB` or `ELFDATA2MSB`.
+///   4. `EI_VERSION` is `EV_CURRENT`.
+///   5. `e_version` is `EV_CURRENT`.
+///   6. `e_ehsize` is [`ELF64EHDR_SIZE`].
+/// - returns [`ParseError::MissingElfMagicNumber`] if and only if the given
+///   bytes don't begin with `ELFMAG`,
+/// - returns [`ParseError::HeaderIs32Bit`] if and only if no error criteria
+///   described above have been met *and* `EI_CLASS` is `ELFCLASS32`,
+/// - returns [`ParseError::InvalidEiClass`] if and only if no error criteria
+///   described above have been met *and* `EI_CLASS` is not `ELFCLASS64`.
+/// - returns [`ParseError::UnknownEiData`] if and only if no error criteria
+///   described above have been met *and* `EI_DATA` is not `ELFDATA2LSB` or
+///   `ELFDATA2MSB`,
+/// - returns [`ParseError::InvalidEiVersion`] if and only if no error criteria
+///   described above have been met *and* `EI_VERSION` is not `EV_CURRENT`,
+/// - returns [`ParseError::InvalidFileVersion`] if and only if no error
+///   criteria described above have been met *and* `e_version` is not
+///   `EV_CURRENT`, and
+/// - returns [`ParseError::WrongHeaderSize`] if and only if no error criteria
+///   described above have been met *and* `e_ehsize` is not [`ELF64EHDR_SIZE`].
+///
+/// [`prove_parse_inputs`] already proves that `&bytes[start..end]` with
+/// `len >= 64` casts soundly to `&RawElf64Ehdr` at `bytes[start..end].as_ptr()`
+/// and never reads past byte 64. After that, *nothing* in
+/// [`Elf64Ehdr::parse`]'s validation or getters uses `bytes.len()` or pointer
+/// alignment. Hence, there is no point varying slice length / alignment for
+/// this proof, as we know that it won't change the functionality being proven
+/// here.
+#[kani::proof]
+fn prove_parse_validation_sound_complete() {
+    // Check all possible combinations of 64 input bytes
+    let bytes: [u8; ELF64EHDR_SIZE] = kani::any();
+    let hdr_result = Elf64Ehdr::parse(&bytes);
+
+    // Ensure both `Ok(_)` and `Err(_)` are returned at least once
+    kani::cover!(hdr_result.is_ok());
+    kani::cover!(!hdr_result.is_ok());
+
+    match hdr_result {
+        // Ensure `Ok(_)` is returned if and only if all invariants hold
+        Ok(_) => {
+            // ELF header magic number must be present and valid.
+            assert!(bytes[0] == 0x7f);
+            assert!(bytes[1] == 0x45);
+            assert!(bytes[2] == 0x4c);
+            assert!(bytes[3] == 0x46);
+
+            // EI_CLASS must be `ELFCLASS64`.
+            assert!(bytes[4] == ELFCLASS64);
+
+            // `EI_DATA` is either `ELFDATA2LSB` or `ELFDATA2MSB`.
+            assert!(matches!(bytes[5], ELFDATA2LSB | ELFDATA2MSB));
+            // bytes[5] is valid, can check endianness
+            let is_little_endian = match bytes[5] {
+                ELFDATA2LSB => true,
+                ELFDATA2MSB => false,
+                _ => panic!("failed to validate bytes[5]"),
+            };
+
+            // `EI_VERSION` is `EV_CURRENT`.
+            assert!(bytes[6] == EV_CURRENT);
+
+            // `e_version` is `EV_CURRENT`.
+            let e_version_arr = [bytes[20], bytes[21], bytes[22], bytes[23]];
+            let e_version = if is_little_endian {
+                u32::from_le_bytes(e_version_arr)
+            } else {
+                u32::from_be_bytes(e_version_arr)
+            };
+            assert!(e_version == u32::from(EV_CURRENT));
+
+            // `e_ehsize` is [`ELF64EHDR_SIZE`].
+            let e_ehsize_arr = [bytes[52], bytes[53]];
+            let e_ehsize = if is_little_endian {
+                u16::from_le_bytes(e_ehsize_arr)
+            } else {
+                u16::from_be_bytes(e_ehsize_arr)
+            };
+            assert!(usize::from(e_ehsize) == ELF64EHDR_SIZE);
+        }
+        Err(e) => {
+            // Must return `ParseError::MissingElfMagicNumber` iff bytes don't
+            // begin with `ELFMAG`.
+            if bytes[0] != 0x7f || bytes[1] != 0x45 || bytes[2] != 0x4c || bytes[3] != 0x46 {
+                assert!(
+                    e == ParseError::MissingElfMagicNumber([
+                        bytes[0], bytes[1], bytes[2], bytes[3]
+                    ])
+                );
+                return;
+            }
+
+            // If not above, must return `ParseError::HeaderIs32Bit` iff
+            // `EI_CLASS` is `ELFCLASS32`.
+            if bytes[4] == ELFCLASS32 {
+                assert!(e == ParseError::HeaderIs32Bit);
+                return;
+            }
+
+            // If not above, must return `ParseError::InvalidEiClass` iff
+            // `EI_CLASS` is not `ELFCLASS64`.
+            if bytes[4] != ELFCLASS64 {
+                assert!(e == ParseError::InvalidEiClass(bytes[4]));
+                return;
+            }
+
+            // If not above, must return `ParseError::UnknownEiData` iff
+            // `EI_DATA` is not `ELFDATA2LSB` or `ELFDATA2MSB`.
+            if bytes[5] != ELFDATA2LSB && bytes[5] != ELFDATA2MSB {
+                assert!(e == ParseError::UnknownEiData(bytes[5]));
+                return;
+            }
+            // bytes[5] is valid, can check endianness
+            let is_little_endian = match bytes[5] {
+                ELFDATA2LSB => true,
+                ELFDATA2MSB => false,
+                _ => panic!("failed to validate bytes[5]"),
+            };
+
+            // If not above, must return `ParseError::InvalidEiVersion` iff
+            // `EI_VERSION` is not `EV_CURRENT`.
+            if bytes[6] != EV_CURRENT {
+                assert!(e == ParseError::InvalidEiVersion(bytes[6]));
+                return;
+            }
+
+            // If not above, must return `ParseError::InvalidFileVersion` iff
+            // `e_version` is not `EV_CURRENT`.
+            let e_version_arr = [bytes[20], bytes[21], bytes[22], bytes[23]];
+            let e_version = if is_little_endian {
+                u32::from_le_bytes(e_version_arr)
+            } else {
+                u32::from_be_bytes(e_version_arr)
+            };
+            if e_version != u32::from(EV_CURRENT) {
+                assert!(e == ParseError::InvalidFileVersion(e_version));
+                return;
+            }
+
+            // If not above, must return `ParseError::WrongHeaderSize` iff
+            // `e_ehsize` is not `ELF64EHDR_SIZE`.
+            let e_ehsize_arr = [bytes[52], bytes[53]];
+            let e_ehsize = if is_little_endian {
+                u16::from_le_bytes(e_ehsize_arr)
+            } else {
+                u16::from_be_bytes(e_ehsize_arr)
+            };
+            if usize::from(e_ehsize) != ELF64EHDR_SIZE {
+                assert!(e == ParseError::WrongHeaderSize(e_ehsize));
+                return;
+            }
+
+            // Returned an Err in spite of none of the disqualifying criteria
+            // being met
+            panic!("an Err(_) was returned but none of the disqualifying criteria were met")
         }
     }
 }

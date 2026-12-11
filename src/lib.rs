@@ -65,7 +65,9 @@ const EV_CURRENT: u8 = 1;
 /// # Construction
 ///
 /// This struct may be constructed by obtaining a reference via
-/// [`Elf64Ehdr::parse`].
+/// [`Elf64Ehdr::parse`], which has been verified with
+/// [Kani](https://github.com/model-checking/kani) to be both sound and complete
+/// for input lengths 0..=72 and alignments 0..=8.
 #[repr(transparent)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Elf64Ehdr(RawElf64Ehdr);
@@ -80,6 +82,13 @@ impl Elf64Ehdr {
     /// Apart from that, this function returns other [`ParseError`]s if the
     /// bytes don't form a valid 64-bit ELF header according to the `Elf64_Ehdr`
     /// specifications.
+    ///
+    /// # Proofs
+    ///
+    /// This function has been verified with
+    /// [Kani](https://github.com/model-checking/kani) to be both sound and
+    /// complete, and encounter no UB or panics, for input lengths 0..=72 and
+    /// alignments 0..=8.
     pub const fn parse(bytes: &[u8]) -> Result<&Self, ParseError> {
         let raw_header = match RawElf64Ehdr::parse(bytes) {
             Ok(rh) => rh,
