@@ -312,6 +312,14 @@ fn prove_elfdata_conversion() {
     kani::cover!(matches!(elf_data, ElfData::LittleEndian));
     kani::cover!(matches!(elf_data, ElfData::BigEndian));
 
+    // Ensure that `ElfData::try_from_raw` can produce both valid variants and
+    // reject with an error
+    kani::cover!(ElfData::try_from_raw(byte).is_ok());
+    kani::cover!(ElfData::try_from_raw(byte).is_err());
+
+    // Ensure that valid `ElfData`s can be converted to `u8`s and back again
+    assert!(ElfData::try_from_raw(elf_data.into_raw()) == Ok(elf_data));
+
     // Ensure that `ElfData::try_from_raw` is sound and complete
     match ElfData::try_from_raw(byte) {
         Ok(ed) => {
@@ -322,11 +330,9 @@ fn prove_elfdata_conversion() {
                 ElfData::BigEndian => assert!(byte == ELFDATA2MSB),
             }
 
-            // Ensure `ElfData` can be converted back and forth losslessly
-            let ed2raw = ed.into_raw();
-            assert!(ed2raw == byte);
-            let ed2_result = ElfData::try_from_raw(ed2raw);
-            assert!(matches!(ed2_result, Ok(ed)));
+            // Ensure that `u8`s which were converted to `ElfData`s can be
+            // converted back again
+            assert!(ed.into_raw() == byte);
         }
         Err(e) => {
             // If it returns `Err(_)`, the value must be invalid
