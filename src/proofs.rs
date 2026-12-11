@@ -130,31 +130,17 @@ fn prove_parse_validation_sound_complete() {
             // `EI_DATA` is either `ELFDATA2LSB` or `ELFDATA2MSB`.
             assert!(matches!(bytes[5], ELFDATA2LSB | ELFDATA2MSB));
             // bytes[5] is valid, can check endianness
-            let is_little_endian = match bytes[5] {
-                ELFDATA2LSB => true,
-                ELFDATA2MSB => false,
-                _ => panic!("failed to validate bytes[5]"),
-            };
+            let is_little_endian = bytes[5] == ELFDATA2LSB;
 
             // `EI_VERSION` is `EV_CURRENT`.
             assert!(bytes[6] == EV_CURRENT);
 
             // `e_version` is `EV_CURRENT`.
-            let e_version_arr = [bytes[20], bytes[21], bytes[22], bytes[23]];
-            let e_version = if is_little_endian {
-                u32::from_le_bytes(e_version_arr)
-            } else {
-                u32::from_be_bytes(e_version_arr)
-            };
+            let e_version = spec_u32(&bytes, 20, is_little_endian);
             assert!(e_version == u32::from(EV_CURRENT));
 
             // `e_ehsize` is [`ELF64EHDR_SIZE`].
-            let e_ehsize_arr = [bytes[52], bytes[53]];
-            let e_ehsize = if is_little_endian {
-                u16::from_le_bytes(e_ehsize_arr)
-            } else {
-                u16::from_be_bytes(e_ehsize_arr)
-            };
+            let e_ehsize = spec_u16(&bytes, 52, is_little_endian);
             assert!(usize::from(e_ehsize) == ELF64EHDR_SIZE);
         }
         Err(e) => {
@@ -190,11 +176,7 @@ fn prove_parse_validation_sound_complete() {
                 return;
             }
             // bytes[5] is valid, can check endianness
-            let is_little_endian = match bytes[5] {
-                ELFDATA2LSB => true,
-                ELFDATA2MSB => false,
-                _ => panic!("failed to validate bytes[5]"),
-            };
+            let is_little_endian = bytes[5] == ELFDATA2LSB;
 
             // If not above, must return `ParseError::InvalidEiVersion` iff
             // `EI_VERSION` is not `EV_CURRENT`.
@@ -205,12 +187,7 @@ fn prove_parse_validation_sound_complete() {
 
             // If not above, must return `ParseError::InvalidFileVersion` iff
             // `e_version` is not `EV_CURRENT`.
-            let e_version_arr = [bytes[20], bytes[21], bytes[22], bytes[23]];
-            let e_version = if is_little_endian {
-                u32::from_le_bytes(e_version_arr)
-            } else {
-                u32::from_be_bytes(e_version_arr)
-            };
+            let e_version = spec_u32(&bytes, 20, is_little_endian);
             if e_version != u32::from(EV_CURRENT) {
                 assert!(e == ParseError::InvalidFileVersion(e_version));
                 return;
@@ -218,12 +195,7 @@ fn prove_parse_validation_sound_complete() {
 
             // If not above, must return `ParseError::WrongHeaderSize` iff
             // `e_ehsize` is not `ELF64EHDR_SIZE`.
-            let e_ehsize_arr = [bytes[52], bytes[53]];
-            let e_ehsize = if is_little_endian {
-                u16::from_le_bytes(e_ehsize_arr)
-            } else {
-                u16::from_be_bytes(e_ehsize_arr)
-            };
+            let e_ehsize = spec_u16(&bytes, 52, is_little_endian);
             if usize::from(e_ehsize) != ELF64EHDR_SIZE {
                 assert!(e == ParseError::WrongHeaderSize(e_ehsize));
                 return;
@@ -233,5 +205,53 @@ fn prove_parse_validation_sound_complete() {
             // being met
             panic!("an Err(_) was returned but none of the disqualifying criteria were met")
         }
+    }
+}
+
+// -------
+// Helpers
+// -------
+
+/// Translates a raw byte offset into a `u16` based on the given endianness.
+fn spec_u16(bytes: &[u8; ELF64EHDR_SIZE], offset: usize, is_le: bool) -> u16 {
+    let raw = [bytes[offset], bytes[offset + 1]];
+    if is_le {
+        u16::from_le_bytes(raw)
+    } else {
+        u16::from_be_bytes(raw)
+    }
+}
+
+/// Translates a raw byte offset into a `u32` based on the given endianness.
+fn spec_u32(bytes: &[u8; ELF64EHDR_SIZE], offset: usize, is_le: bool) -> u32 {
+    let raw = [
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+        bytes[offset + 3],
+    ];
+    if is_le {
+        u32::from_le_bytes(raw)
+    } else {
+        u32::from_be_bytes(raw)
+    }
+}
+
+/// Translates a raw byte offset into a `u64` based on the given endianness.
+fn spec_u64(bytes: &[u8; ELF64EHDR_SIZE], offset: usize, is_le: bool) -> u64 {
+    let raw = [
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+        bytes[offset + 3],
+        bytes[offset + 4],
+        bytes[offset + 5],
+        bytes[offset + 6],
+        bytes[offset + 7],
+    ];
+    if is_le {
+        u64::from_le_bytes(raw)
+    } else {
+        u64::from_be_bytes(raw)
     }
 }
