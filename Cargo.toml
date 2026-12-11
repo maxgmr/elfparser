@@ -5,7 +5,6 @@ authors = ["Max Gilmour <mgilmour@maxgmr.ca>"]
 edition = "2024"
 description = "Zero-copy ELF64 file header parser"
 readme = "README.md"
-homepage = "https://github.com/maxgmr/elfparser"
 repository = "https://github.com/maxgmr/elfparser"
 license = "MIT OR Apache-2.0"
 categories = ["no-std", "parsing"]
