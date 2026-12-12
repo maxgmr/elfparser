@@ -163,6 +163,45 @@ impl Elf64Ehdr {
     /// [Kani](https://github.com/model-checking/kani) to be both sound and
     /// complete, and encounter no UB or panics, for input lengths 0..=72 and
     /// alignments 0..=8.
+    ///
+    /// # Examples
+    ///
+    /// Parse and validate an ELF64 header at compile time:
+    ///
+    /// ```
+    /// use heledh::Elf64Ehdr;
+    ///
+    /// const B: [u8; 64] = [
+    ///     0x7f, b'E', b'L', b'F',                         // EI_MAG
+    ///     0x02,                                           // EI_CLASS: 64-bit
+    ///     0x01,                                           // EI_DATA: little-endian
+    ///     0x01,                                           // EI_VERSION: 1
+    ///     0x00,                                           // EI_OSABI: System V
+    ///     0x00,                                           // EI_ABIVERSION: 0
+    ///     0, 0, 0, 0, 0, 0, 0,                            // EI_PAD
+    ///     0x02, 0x00,                                     // e_type: ET_EXEC
+    ///     0x3e, 0x00,                                     // e_machine: EM_X86_64
+    ///     0x01, 0x00, 0x00, 0x00,                         // e_version: 1
+    ///     0x00, 0x10, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, // e_entry: 0x401000
+    ///     0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // e_phoff: 64
+    ///     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // e_shoff: 0
+    ///     0x00, 0x00, 0x00, 0x00,                         // e_flags: 0
+    ///     0x40, 0x00,                                     // e_ehsize: 64
+    ///     0x38, 0x00,                                     // e_phentsize: 56
+    ///     0x01, 0x00,                                     // e_phnum: 1
+    ///     0x40, 0x00,                                     // e_shentsize: 64
+    ///     0x00, 0x00,                                     // e_shnum: 0
+    ///     0x00, 0x00,                                     // e_shstrndx: 0
+    /// ];
+    ///
+    /// const HDR: &Elf64Ehdr = match Elf64Ehdr::parse(&B) {
+    ///     Ok(h) => h,
+    ///     Err(_) => panic!(),
+    /// };
+    ///
+    /// const _: () = assert!(HDR.e_entry() == 0x0040_1000);
+    /// assert_eq!(u16::from(HDR.e_machine()), 0x003e);
+    /// ```
     pub const fn parse(bytes: &[u8]) -> Result<&Self, ParseError> {
         let raw_header = match RawElf64Ehdr::parse(bytes) {
             Ok(rh) => rh,
