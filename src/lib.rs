@@ -124,10 +124,10 @@ const EV_CURRENT: u8 = 1;
 /// The following are guaranteed by instantiations of this struct:
 ///
 /// - The ELF header magic number is present and valid.
-/// - `EI_CLASS` is `ELFCLASS64`.
-/// - `EI_DATA` is either `ELFDATA2LSB` or `ELFDATA2MSB`.
-/// - `EI_VERSION` is `EV_CURRENT`.
-/// - `e_version` is `EV_CURRENT`.
+/// - `EI_CLASS` is `ELFCLASS64` (`0x02`).
+/// - `EI_DATA` is either `ELFDATA2LSB` (`0x01`) or `ELFDATA2MSB` (`0x02`).
+/// - `EI_VERSION` is `EV_CURRENT` (`0x01`).
+/// - `e_version` is `EV_CURRENT` (`0x01`).
 /// - `e_ehsize` is [`ELF64EHDR_SIZE`].
 ///
 /// # Endianness and Alignment
@@ -290,7 +290,7 @@ impl Elf64Ehdr {
 
     /// Returns the first byte of this header's ELF magic number.
     ///
-    /// This value is guaranteed to be `ELFMAG0`.
+    /// This value is guaranteed to be `ELFMAG0` (`0x7f`).
     #[must_use]
     pub const fn ei_mag0(&self) -> u8 {
         self.0.e_ident.ei_mag[0]
@@ -298,7 +298,7 @@ impl Elf64Ehdr {
 
     /// Returns the second byte of this header's ELF magic number.
     ///
-    /// This value is guaranteed to be `ELFMAG1`.
+    /// This value is guaranteed to be `ELFMAG1` (`'E'`).
     #[must_use]
     pub const fn ei_mag1(&self) -> u8 {
         self.0.e_ident.ei_mag[1]
@@ -306,7 +306,7 @@ impl Elf64Ehdr {
 
     /// Returns the third byte of this header's ELF magic number.
     ///
-    /// This value is guaranteed to be `ELFMAG2`.
+    /// This value is guaranteed to be `ELFMAG2` (`'L'`).
     #[must_use]
     pub const fn ei_mag2(&self) -> u8 {
         self.0.e_ident.ei_mag[2]
@@ -314,7 +314,7 @@ impl Elf64Ehdr {
 
     /// Returns the fourth byte of this header's ELF magic number.
     ///
-    /// This value is guaranteed to be `ELFMAG3`.
+    /// This value is guaranteed to be `ELFMAG3` (`'F'`).
     #[must_use]
     pub const fn ei_mag3(&self) -> u8 {
         self.0.e_ident.ei_mag[3]
@@ -330,7 +330,7 @@ impl Elf64Ehdr {
 
     /// Returns this header's architecture.
     ///
-    /// This value is guaranteed to be `ELFCLASS64`.
+    /// This value is guaranteed to be `ELFCLASS64` (`0x02`).
     #[must_use]
     pub const fn ei_class(&self) -> u8 {
         self.0.e_ident.ei_class
@@ -341,7 +341,8 @@ impl Elf64Ehdr {
     /// The return type, [`ElfData`], can be converted to its raw `u8` value via
     /// [`u8::from`].
     ///
-    /// The raw value is guaranteed to be either `ELFDATA2LSB` or `ELFDATA2MSB`.
+    /// The raw value is guaranteed to be either `ELFDATA2LSB` (`0x01`) or
+    /// `ELFDATA2MSB` (`0x02`).
     #[must_use]
     pub const fn ei_data(&self) -> ElfData {
         // CORRECTNESS:
@@ -359,7 +360,7 @@ impl Elf64Ehdr {
     /// Returns this header's ELF specification version number as defined by the
     /// `EI_VERSION` field.
     ///
-    /// This value is guaranteed to be `EV_CURRENT`.
+    /// This value is guaranteed to be `EV_CURRENT` (`0x01`).
     #[must_use]
     pub const fn ei_version(&self) -> u8 {
         self.0.e_ident.ei_version
@@ -406,8 +407,8 @@ impl Elf64Ehdr {
     /// Returns this header's ELF specification version number as defined by the
     /// `e_version` field.
     ///
-    /// This value is guaranteed to be numerically equal to `EV_CURRENT` when
-    /// `EV_CURRENT` is converted to a `u32`.
+    /// This value is guaranteed to be numerically equal to `EV_CURRENT`
+    /// (`0x01`) when `EV_CURRENT` is converted to a `u32`.
     #[must_use]
     pub const fn e_version(&self) -> u32 {
         self.decode_u32(self.0.e_version)

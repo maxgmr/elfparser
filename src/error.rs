@@ -9,9 +9,11 @@ use crate::{ELF64EHDR_SIZE, ELFDATA2LSB, ELFDATA2MSB, ELFMAG};
 pub enum ParseError {
     /// There aren't enough input bytes to parse a full header.
     InputTooShort(usize),
-    /// The given bytes don't begin with [`ELFMAG`].
+    /// The given bytes don't begin with [`ELFMAG`]
+    /// (`[0x7f, b'E', b'L', b'F']`).
     MissingElfMagicNumber([u8; 4]),
-    /// Header is 32-bit; `EI_CLASS` is `ELFCLASS32` instead of `ELFCLASS64`.
+    /// Header is 32-bit; `EI_CLASS` is `ELFCLASS32` (`0x01`) instead of
+    /// `ELFCLASS64` (`0x02`).
     HeaderIs32Bit,
     /// `EI_CLASS` is an invalid class.
     InvalidEiClass(u8),
@@ -66,8 +68,8 @@ impl core::fmt::Display for ParseError {
 impl core::error::Error for ParseError {}
 
 /// Triggered whenever conversion of a `u8` to a [`crate::ElfData`] fails. This
-/// occurs whenever the `u8` value is not equal to `ELFDATA2LSB` or
-/// `ELFDATA2MSB`.
+/// occurs whenever the `u8` value is not equal to `ELFDATA2LSB` (`0x01`) or
+/// `ELFDATA2MSB` (`0x02`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ElfDataConversionError(pub u8);
 impl core::fmt::Display for ElfDataConversionError {
