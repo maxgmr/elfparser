@@ -62,5 +62,23 @@ jobs:
       - uses: actions/checkout@v7
       - uses: model-checking/kani-github-action@v1
         with:
-          args: --output-format terse
           kani-version: "0.68.0"
+          args: --output-format terse -Z unstable-options --export-json ${{ runner.temp }}/kani-results.json
+      - name: Verify all kani::cover! properties are satisfied
+        run: |
+          results="${{ runner.temp }}/kani-results.json"
+          if ! jq -e '[.verification_results.results[].checks[] | select(.category == "cover")] | length > 0' "$results" > /dev/null; then
+            echo "::error::No kani::cover! properties found in $results"
+            exit 1
+          fi
+          unsatisfied=$(jq -r '
+            .verification_results.results[] as $h
+            | $h.checks[]
+            | select(.category == "cover" and .status != "Satisfied")
+            | "\($h.harness_id): [\(.status)] \(.description) (\(.location.file):\(.location.line))"
+          ' "$results")
+          if [ -n "$unsatisfied" ]; then
+            echo "::error::Unsatisfied kani::cover! properties:"
+            printf '%s\n' "$unsatisfied"
+            exit 1
+          fi
