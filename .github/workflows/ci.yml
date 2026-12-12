@@ -31,7 +31,7 @@ jobs:
       - run: cargo check --target thumbv7em-none-eabihf
       - run: cargo doc --no-deps
         env:
-          RUSTDOCFLAGS: "-Dwarnings"
+          RUSTDOCFLAGS: "-Dwarnings --document-private-items"
 
   msrv:
     runs-on: ubuntu-latest
