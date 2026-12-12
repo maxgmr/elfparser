@@ -130,8 +130,9 @@ impl ElfOsAbi {
 
     /// Converts this value into its raw `u8` value.
     ///
-    /// Conversion is lossless for all values except `Other(n)` when `n`
-    /// corresponds to a valid [`ElfOsAbi`] variant.
+    /// Conversion is lossless for all values, but if an [`ElfOsAbi::Other`]'s
+    /// numeric value corresponds to a named variant, it will be converted to
+    /// that named variant when calling [`ElfOsAbi::from_raw`].
     #[must_use]
     pub const fn into_raw(self) -> u8 {
         match self {
@@ -212,8 +213,9 @@ pub enum ElfType {
 impl ElfType {
     /// Converts this value into its raw `u16` value.
     ///
-    /// Conversion is lossless for all values except `Other(n)` when `n`
-    /// corresponds to a valid [`ElfType`] variant.
+    /// Conversion is lossless for all values, but if an [`ElfType::Other`]'s
+    /// numeric value corresponds to a named variant, it will be converted to
+    /// that named variant when calling [`ElfType::from_raw`].
     #[must_use]
     pub const fn into_raw(self) -> u16 {
         match self {
@@ -633,8 +635,9 @@ impl ElfMachine {
 
     /// Converts this value into its raw `u16` value.
     ///
-    /// Conversion is lossless for all values except `Other(n)` when `n`
-    /// corresponds to a valid [`ElfMachine`] variant.
+    /// Conversion is lossless for all values, but if an [`ElfMachine::Other`]'s
+    /// numeric value corresponds to a named variant, it will be converted to
+    /// that named variant when calling [`ElfMachine::from_raw`].
     #[must_use]
     #[expect(clippy::too_many_lines, reason = "Exhaustive ELF e_machine mapping")]
     pub const fn into_raw(self) -> u16 {
