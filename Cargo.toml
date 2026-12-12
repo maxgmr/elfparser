@@ -27,6 +27,8 @@ trivial_casts = "warn"
 trivial_numeric_casts = "warn"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
 unit_bindings = "warn"
+unreachable_pub = "warn"
+unsafe_code = "deny"
 unused_lifetimes = "warn"
 unused_qualifications = "warn"
 
@@ -37,6 +39,7 @@ all = { level = "warn", priority = -1 }
 all = { level = "warn", priority = -1 }
 cargo = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
+alloc_instead_of_core = "warn"
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
 clone_on_ref_ptr = "warn"
@@ -47,6 +50,7 @@ expect_used = "warn"
 if_then_some_else_none = "warn"
 indexing_slicing = "warn"
 missing_assert_message = "warn"
+missing_const_for_fn = "warn"
 multiple_unsafe_ops_per_block = "warn"
 panic = "warn"
 panic_in_result_fn = "warn"
@@ -55,6 +59,7 @@ print_stdout = "warn"
 renamed_function_params = "warn"
 rest_pat_in_fully_bound_structs = "warn"
 shadow_unrelated = "warn"
+std_instead_of_alloc = "warn"
 std_instead_of_core = "warn"
 str_to_string = "warn"
 string_slice = "warn"

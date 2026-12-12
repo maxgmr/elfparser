@@ -221,6 +221,10 @@ impl Elf64Ehdr {
 
         let ptr = core::ptr::from_ref(raw_header).cast::<Self>();
 
+        #[expect(
+            unsafe_code,
+            reason = "Zero-copy cast from validated &RawElf64Ehdr to repr(transparent) &Elf64Ehdr"
+        )]
         // SAFETY:
         // The five checks referenced in `RawElf64Ehdr::parse` from the rules of
         // pointer to reference conversion[1] can all be proven here as well:
@@ -545,6 +549,10 @@ impl RawElf64Ehdr {
 
         let ptr = bytes.as_ptr().cast::<RawElf64Ehdr>();
 
+        #[expect(
+            unsafe_code,
+            reason = "Zero-copy cast from length-checked &[u8] to alignment-1 &RawElf64Ehdr"
+        )]
         // SAFETY:
         // All the rules of pointer to reference conversion[1] are followed:
         //
@@ -1086,11 +1094,17 @@ mod tests {
 
     // Helper fn to easily get raw bytes from an ELF header.
     const fn header_bytes(header: Elf64Ehdr) -> [u8; ELF64EHDR_SIZE] {
+        #[expect(
+            unsafe_code,
+            reason = "Test helper converting alignment-1 header struct to raw bytes"
+        )]
         // SAFETY: `Elf64Hdr` and `EIdent` are both `#[repr(C)]` and all of
         // their fields are `u8` or `[u8; N]`. Both types have been verified at
         // compile time to be alignment 1. They have no padding bytes and are
         // guaranteed to be 64 bytes.
-        unsafe { core::mem::transmute(header) }
+        unsafe {
+            core::mem::transmute(header)
+        }
     }
 
     // Basic valid little-endian ELF64 header raw bytes.
