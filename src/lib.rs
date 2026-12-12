@@ -13,7 +13,7 @@
 //! Parse an ELF64 header and read its fields:
 //!
 //! ```
-//! # use elfparser::{Elf64Ehdr, ParseError, ElfMachine, ElfType};
+//! # use heledh::{Elf64Ehdr, ParseError, ElfMachine, ElfType};
 //! #
 //! # fn main() -> Result<(), ParseError> {
 //! # let bytes: [u8; 64] = [

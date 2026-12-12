@@ -1,12 +1,12 @@
 [package]
-name = "elfparser"
+name = "heledh"
 version = "0.1.0"
 authors = ["Max Gilmour <mgilmour@maxgmr.ca>"]
 rust-version = "1.85"
 edition = "2024"
 description = "Zero-copy ELF64 file header parser"
 readme = "README.md"
-repository = "https://github.com/maxgmr/elfparser"
+repository = "https://github.com/maxgmr/heledh"
 license = "MIT OR Apache-2.0"
 categories = ["no-std", "no-std::no-alloc", "parsing"]
 keywords = ["elf", "elf64", "parser", "no-std", "zero-copy"]
