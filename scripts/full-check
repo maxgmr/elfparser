@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# Lint, test, no_std, and docs (stable)
+cargo fmt --check
+cargo clippy --all-targets -- -Dwarnings
+cargo test
+cargo check --target x86_64-unknown-none
+cargo check --target thumbv7em-none-eabihf
+RUSTDOCFLAGS="-Dwarnings --document-private-items" cargo doc --no-deps
+
+# MSRV
+cargo +1.85 test
+
+# Miri (host, big-endian, 32-bit)
+for target in x86_64-unknown-linux-gnu s390x-unknown-linux-gnu i686-unknown-linux-gnu; do
+    cargo +nightly miri test --target "$target"
+done
+
+# Kani + cover! enforcement (pass --no-kani to skip)
+if [[ "${1:-}" != "--no-kani" ]]; then
+    results=$(mktemp)
+    trap 'rm -f "$results"' EXIT
+    cargo kani --output-format terse -Z unstable-options --export-json "$results"
+    if ! jq -e '[.verification_results.results[].checks[] | select(.category == "cover")] | length > 0' "$results" >/dev/null; then
+        echo "error: no kani::cover! properties found in $results" >&2
+        exit 1
+    fi
+    unsatisfied=$(jq -r '
+      .verification_results.results[] as $h
+      | $h.checks[]
+      | select(.category == "cover" and .status != "Satisfied")
+      | "\($h.harness_id): [\(.status)] \(.description) (\(.location.file):\(.location.line))"
+    ' "$results")
+    if [[ -n "$unsatisfied" ]]; then
+        echo "error: unsatisfied kani::cover! properties:" >&2
+        printf '%s\n' "$unsatisfied" >&2
+        exit 1
+    fi
+fi
