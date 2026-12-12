@@ -360,6 +360,9 @@ fn prove_elfdata_conversion() {
 ///   variant,
 /// - [`ElfOsAbi::from_raw`] can produce all named variants and at least one
 ///   non-zero `Other`.
+///
+/// Note that this merely proves algebraic consistency, not the external ELF
+/// numeric assignment table.
 #[kani::proof]
 fn prove_elfosabi_conversion() {
     // --------------------
@@ -429,6 +432,9 @@ fn prove_elfosabi_conversion() {
 ///   variant,
 /// - [`ElfType::from_raw`] can produce all named variants and at least one
 ///   non-zero `Other`.
+///
+/// Note that this merely proves algebraic consistency, not the external ELF
+/// numeric assignment table.
 #[kani::proof]
 fn prove_elftype_conversion() {
     // --------------------
@@ -489,6 +495,9 @@ fn prove_elftype_conversion() {
 ///   variant,
 /// - [`ElfMachine::from_raw`] can produce all named variants and at least one
 ///   non-zero `Other`.
+///
+/// Note that this merely proves algebraic consistency, not the external ELF
+/// numeric assignment table.
 #[kani::proof]
 fn prove_elfmachine_conversion() {
     // --------------------
