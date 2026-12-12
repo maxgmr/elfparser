@@ -1,7 +1,7 @@
 //! Integration tests for the public `heledh` API.
 #![expect(clippy::tests_outside_test_module, reason = "redundant in tests/")]
 
-use heledh::Elf64Ehdr;
+use heledh::{Elf64Ehdr, ElfData};
 
 #[test]
 fn parse_error_display() {
@@ -35,6 +35,22 @@ fn parse_error_display() {
         true,
         |b| b[52..54].copy_from_slice(&32u16.to_le_bytes()),
         "wrong header size declared: expected 64, found 32",
+    );
+}
+
+#[test]
+#[expect(clippy::unwrap_used, reason = "test expects elf data conversion error")]
+fn elf_data_conversion_error_display() {
+    let err_1 = ElfData::try_from(0x03).unwrap_err();
+    assert_eq!(
+        format!("{err_1}"),
+        "value 0x03 is not ELFDATA2LSB (1) or ELFDATA2MSB (2)"
+    );
+
+    let err_2 = ElfData::try_from_raw(0x00).unwrap_err();
+    assert_eq!(
+        format!("{err_2}"),
+        "value 0x00 is not ELFDATA2LSB (1) or ELFDATA2MSB (2)"
     );
 }
 
