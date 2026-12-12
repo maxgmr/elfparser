@@ -1,7 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+run_kani=1
+run_mutants=0
+for arg in "$@"; do
+    case "$arg" in
+    --no-kani) run_kani=0 ;;
+    --mutants) run_mutants=1 ;;
+    -h | --help)
+        echo "Usage: $(basename "$0") [--no-kani] [--mutants]"
+        exit 0
+        ;;
+    *)
+        echo "error: unknown option: $arg" >&2
+        echo "Usage: $(basename "$0") [--no-kani] [--mutants]" >&2
+        exit 2
+        ;;
+    esac
+done
+
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+tmpdir=""
+cleanup() {
+    if [[ -n "$tmpdir" ]]; then
+        rm -rf "$tmpdir"
+    fi
+}
+trap cleanup EXIT
+
+ensure_tmpdir() {
+    if [[ -z "$tmpdir" ]]; then
+        tmpdir=$(mktemp -d)
+    fi
+}
 
 # Lint, test, no_std, and docs (stable)
 cargo fmt --check
@@ -20,9 +52,9 @@ for target in x86_64-unknown-linux-gnu s390x-unknown-linux-gnu i686-unknown-linu
 done
 
 # Kani + cover! enforcement (pass --no-kani to skip)
-if [[ "${1:-}" != "--no-kani" ]]; then
-    results=$(mktemp)
-    trap 'rm -f "$results"' EXIT
+if [[ "$run_kani" -eq 1 ]]; then
+    ensure_tmpdir
+    results="$tmpdir/kani-results.json"
     cargo kani --output-format terse -Z unstable-options --export-json "$results"
     if ! jq -e '[.verification_results.results[].checks[] | select(.category == "cover")] | length > 0' "$results" >/dev/null; then
         echo "error: no kani::cover! properties found in $results" >&2
@@ -39,4 +71,10 @@ if [[ "${1:-}" != "--no-kani" ]]; then
         printf '%s\n' "$unsatisfied" >&2
         exit 1
     fi
+fi
+
+# Mutation testing (opt-in via --mutants)
+if [[ "$run_mutants" -eq 1 ]]; then
+    ensure_tmpdir
+    cargo mutants --output "$tmpdir"
 fi

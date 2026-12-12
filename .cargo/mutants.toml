@@ -1,0 +1,10 @@
+exclude_globs = [
+  # Kani proofs only compile under cfg(kani) and are not exercised by
+  #`cargo test`.
+  "src/**/proofs.rs",
+]
+exclude_re = [
+  # `Elf64Ehdr::parse` enforces `ei_version == 1` and `e_version == 1` as type
+  # invariants, so returning 1 is indistinguishable on any valid `Elf64Ehdr`.
+  'replace Elf64Ehdr::(ei_version|e_version) -> u(8|32) with 1$',
+]
