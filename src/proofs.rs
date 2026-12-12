@@ -18,7 +18,9 @@ use crate::{
 #[kani::proof]
 fn prove_parse_inputs() {
     const RANGE: usize = 8;
-    const TOTAL: usize = ELF64EHDR_SIZE + RANGE;
+    // Adding the extra space allows testing oversized arrays of all tested
+    // alignments.
+    const TOTAL: usize = ELF64EHDR_SIZE + RANGE + RANGE;
 
     // Check all possible combinations of input bytes
     let bytes: [u8; TOTAL] = kani::any();
