@@ -2,6 +2,7 @@
 name = "elfparser"
 version = "0.1.0"
 authors = ["Max Gilmour <mgilmour@maxgmr.ca>"]
+rust-version = "1.85"
 edition = "2024"
 description = "Zero-copy ELF64 file header parser"
 readme = "README.md"
