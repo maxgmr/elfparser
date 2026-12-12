@@ -10,6 +10,7 @@ repository = "https://github.com/maxgmr/heledh"
 license = "MIT OR Apache-2.0"
 categories = ["no-std", "no-std::no-alloc", "parsing"]
 keywords = ["elf", "elf64", "object", "parser", "zero-copy"]
+include = ["src/**", "tests/**", "LICENSE-*", "README.md", "CHANGELOG.md"]
 
 [lints.rust]
 missing_docs = "warn"
