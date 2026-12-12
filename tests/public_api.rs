@@ -54,6 +54,57 @@ fn elf_data_conversion_error_display() {
     );
 }
 
+#[test]
+#[expect(clippy::unwrap_used, reason = "test expects elf data conversion error")]
+fn elf_data_conversions() {
+    // into_raw and From<ElfData> for u8
+    assert_eq!(ElfData::LittleEndian.into_raw(), 1);
+    assert_eq!(ElfData::BigEndian.into_raw(), 2);
+    assert_eq!(u8::from(ElfData::LittleEndian), 1);
+    assert_eq!(u8::from(ElfData::BigEndian), 2);
+
+    // try_from_raw and TryFrom<u8> for ElfData (valid inputs)
+    assert_eq!(ElfData::try_from_raw(1), Ok(ElfData::LittleEndian));
+    assert_eq!(ElfData::try_from_raw(2), Ok(ElfData::BigEndian));
+    assert_eq!(ElfData::try_from(1), Ok(ElfData::LittleEndian));
+    assert_eq!(ElfData::try_from(2), Ok(ElfData::BigEndian));
+
+    // Invalid inputs (exhaustive over u8)
+    for byte in 0u8..=u8::MAX {
+        if byte == 1 || byte == 2 {
+            continue;
+        }
+        let err_raw = ElfData::try_from_raw(byte).unwrap_err();
+        let err_try = ElfData::try_from(byte).unwrap_err();
+        assert_eq!(err_raw, err_try);
+    }
+}
+
+// Compile-time regression tests ensuring const isn't accidentally dropped from
+// public methods
+const _: () = {
+    assert!(
+        ElfData::LittleEndian.into_raw() == 1,
+        "LittleEndian must encode as 1"
+    );
+    assert!(
+        ElfData::BigEndian.into_raw() == 2,
+        "BigEndian must encode as 2"
+    );
+    assert!(
+        matches!(ElfData::try_from_raw(1), Ok(ElfData::LittleEndian)),
+        "1 must decode as LittleEndian"
+    );
+    assert!(
+        matches!(ElfData::try_from_raw(2), Ok(ElfData::BigEndian)),
+        "2 must decode as BigEndian"
+    );
+    assert!(
+        ElfData::try_from_raw(0).is_err(),
+        "0 must be rejected as invalid ElfData"
+    );
+};
+
 // -------
 // Helpers
 // -------
