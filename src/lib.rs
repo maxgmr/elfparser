@@ -440,7 +440,8 @@ impl Elf64Ehdr {
 
     /// Returns the processor-specific flags associated with the file.
     ///
-    /// Currently, no flags have been defined.
+    /// Flags are architecture-specific (e.g. `EF_RISCV_*` or `EF_ARM_*`);
+    /// architectures without defined flags use `0`.
     #[must_use]
     pub const fn e_flags(&self) -> u32 {
         self.decode_u32(self.0.e_flags)
