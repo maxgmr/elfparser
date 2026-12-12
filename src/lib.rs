@@ -143,7 +143,7 @@ const EV_CURRENT: u8 = 1;
 /// [Kani](https://github.com/model-checking/kani) to be both sound and complete
 /// for input lengths 0..=72 and alignments 0..=8.
 #[repr(transparent)]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Elf64Ehdr(RawElf64Ehdr);
 impl Elf64Ehdr {
     /// Parses the provided `bytes` as a verified [`Elf64Ehdr`] reference.
@@ -503,7 +503,7 @@ impl Elf64Ehdr {
     clippy::struct_field_names,
     reason = "Field prefixes match original Elf64_Ehdr type"
 )]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct RawElf64Ehdr {
     e_ident: EIdent,
     e_type: [u8; 2],
@@ -588,7 +588,7 @@ impl RawElf64Ehdr {
     clippy::struct_field_names,
     reason = "Prefixes match original e_ident type"
 )]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct EIdent {
     ei_mag: [u8; 4],
     ei_class: u8,
