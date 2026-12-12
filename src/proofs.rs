@@ -237,6 +237,7 @@ fn prove_getter_accuracy() {
         assert!(hdr.ei_mag1() == bytes[1]);
         assert!(hdr.ei_mag2() == bytes[2]);
         assert!(hdr.ei_mag3() == bytes[3]);
+        assert!(hdr.ei_mag() == [bytes[0], bytes[1], bytes[2], bytes[3]]);
 
         // Ensure architecture matches
         assert!(hdr.ei_class() == bytes[4]);

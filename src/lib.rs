@@ -320,6 +320,14 @@ impl Elf64Ehdr {
         self.0.e_ident.ei_mag[3]
     }
 
+    /// Returns the four bytes of this header's ELF magic number.
+    ///
+    /// This value is guaranteed to be the full ELF magic number.
+    #[must_use]
+    pub const fn ei_mag(&self) -> [u8; 4] {
+        self.0.e_ident.ei_mag
+    }
+
     /// Returns this header's architecture.
     ///
     /// This value is guaranteed to be `ELFCLASS64`.
@@ -849,6 +857,7 @@ mod tests {
         assert_eq!(header.ei_mag1(), ELFMAG1);
         assert_eq!(header.ei_mag2(), ELFMAG2);
         assert_eq!(header.ei_mag3(), ELFMAG3);
+        assert_eq!(header.ei_mag(), ELFMAG);
     }
 
     #[test]
