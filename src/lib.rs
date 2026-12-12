@@ -16,7 +16,7 @@
 //! # use elfparser::{Elf64Ehdr, ParseError, ElfMachine, ElfType};
 //! #
 //! # fn main() -> Result<(), ParseError> {
-//! # const bytes: [u8; 64] = [
+//! # let bytes: [u8; 64] = [
 //! #   // ELF header
 //! #   0x7f, b'E', b'L', b'F',
 //! #   // EI_CLASS: 64-bit
