@@ -1,10 +1,65 @@
 //! Integration tests for the public `heledh` API.
+#![expect(clippy::tests_outside_test_module, reason = "redundant in tests/")]
+
+use heledh::Elf64Ehdr;
+
+#[test]
+fn parse_error_display() {
+    assert_parse_err_display(
+        &[0u8; 3],
+        "bytes are shorter than header size: expected >=64, found 3",
+    );
+    assert_mutated_err_display(
+        true,
+        |b| b[0] = 0x00,
+        "invalid ELF magic number: expected [0x7f, 0x45, 0x4c, 0x46], found [0x00, 0x45, 0x4c, 0x46]",
+    );
+    assert_mutated_err_display(
+        false,
+        |b| b[4] = 0x01,
+        "header is 32 bit: expected ELFCLASS64 for EI_CLASS, found ELFCLASS32",
+    );
+    assert_mutated_err_display(true, |b| b[4] = 0x09, "EI_CLASS is invalid class 0x09");
+    assert_mutated_err_display(
+        false,
+        |b| b[5] = 0x03,
+        "EI_DATA is unknown data format 0x03",
+    );
+    assert_mutated_err_display(true, |b| b[6] = 0x02, "EI_VERSION is invalid version 0x02");
+    assert_mutated_err_display(
+        false,
+        |b| b[20..24].copy_from_slice(&2u32.to_be_bytes()),
+        "e_version is invalid file version 0x00000002",
+    );
+    assert_mutated_err_display(
+        true,
+        |b| b[52..54].copy_from_slice(&32u16.to_le_bytes()),
+        "wrong header size declared: expected 64, found 32",
+    );
+}
 
 // -------
 // Helpers
 // -------
 
-/// Creates a raw array of valid header bytes.
+#[track_caller]
+fn assert_mutated_err_display(
+    is_little_endian: bool,
+    mutate: impl FnOnce(&mut [u8; 64]),
+    expected: &str,
+) {
+    let mut b = valid_header_bytes(is_little_endian);
+    mutate(&mut b);
+    assert_parse_err_display(&b, expected);
+}
+
+#[track_caller]
+#[expect(clippy::unwrap_used, reason = "test helper expects parse error")]
+fn assert_parse_err_display(bytes: &[u8], expected: &str) {
+    let err = Elf64Ehdr::parse(bytes).unwrap_err();
+    assert_eq!(format!("{err}"), expected);
+}
+
 fn valid_header_bytes(is_little_endian: bool) -> [u8; 64] {
     let u16_b = if is_little_endian {
         u16::to_le_bytes
