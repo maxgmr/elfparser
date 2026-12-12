@@ -105,9 +105,57 @@ const _: () = {
     );
 };
 
+/// Test LE correctness by choosing multi-byte values which catch byte-order
+/// bugs.
+#[test]
+fn non_default_getters_le() {
+    non_default_getter_vals(true, ElfData::LittleEndian);
+}
+
+/// Test BE correctness by choosing multi-byte values which catch byte-order
+/// bugs.
+#[test]
+fn non_default_getters_be() {
+    non_default_getter_vals(false, ElfData::BigEndian);
+}
+
 // -------
 // Helpers
 // -------
+
+#[track_caller]
+#[expect(
+    clippy::unwrap_used,
+    reason = "test helper expects working header parsing"
+)]
+fn non_default_getter_vals(is_le: bool, expected_data: ElfData) {
+    let bytes = non_default_header_bytes(is_le);
+    let hdr = Elf64Ehdr::parse(&bytes).unwrap();
+
+    assert_eq!(hdr.ei_mag0(), 0x7f);
+    assert_eq!(hdr.ei_mag1(), b'E');
+    assert_eq!(hdr.ei_mag2(), b'L');
+    assert_eq!(hdr.ei_mag3(), b'F');
+    assert_eq!(hdr.ei_mag(), [0x7f, b'E', b'L', b'F']);
+    assert_eq!(hdr.ei_class(), 2);
+    assert_eq!(hdr.ei_data(), expected_data);
+    assert_eq!(hdr.ei_version(), 1);
+    assert_eq!(u8::from(hdr.ei_osabi()), 0xab);
+    assert_eq!(hdr.ei_abiversion(), 0x2a);
+    assert_eq!(u16::from(hdr.e_type()), 0x0102);
+    assert_eq!(u16::from(hdr.e_machine()), 0x00b7);
+    assert_eq!(hdr.e_version(), 1);
+    assert_eq!(hdr.e_entry(), 0x0102_0304_0506_0708);
+    assert_eq!(hdr.e_phoff(), 0x0000_0000_0001_0200);
+    assert_eq!(hdr.e_shoff(), 0x0000_0000_0002_0400);
+    assert_eq!(hdr.e_flags(), 0x1234_5678);
+    assert_eq!(hdr.e_ehsize(), 64);
+    assert_eq!(hdr.e_phentsize(), 56);
+    assert_eq!(hdr.e_phnum(), 0x0102);
+    assert_eq!(hdr.e_shentsize(), 64);
+    assert_eq!(hdr.e_shnum(), 0x0304);
+    assert_eq!(hdr.e_shstrndx(), 0x0506);
+}
 
 #[track_caller]
 fn assert_mutated_err_display(
@@ -125,6 +173,38 @@ fn assert_mutated_err_display(
 fn assert_parse_err_display(bytes: &[u8], expected: &str) {
     let err = Elf64Ehdr::parse(bytes).unwrap_err();
     assert_eq!(format!("{err}"), expected);
+}
+
+fn non_default_header_bytes(is_little_endian: bool) -> [u8; 64] {
+    let u16_b = if is_little_endian {
+        u16::to_le_bytes
+    } else {
+        u16::to_be_bytes
+    };
+    let u32_b = if is_little_endian {
+        u32::to_le_bytes
+    } else {
+        u32::to_be_bytes
+    };
+    let u64_b = if is_little_endian {
+        u64::to_le_bytes
+    } else {
+        u64::to_be_bytes
+    };
+
+    let mut b = valid_header_bytes(is_little_endian);
+    b[7] = 0xab; // ei_osabi
+    b[8] = 0x2a; // ei_abiversion
+    b[16..18].copy_from_slice(&u16_b(0x0102)); // e_type
+    b[18..20].copy_from_slice(&u16_b(0x00b7)); // e_machine
+    b[24..32].copy_from_slice(&u64_b(0x0102_0304_0506_0708)); // e_entry
+    b[32..40].copy_from_slice(&u64_b(0x0000_0000_0001_0200)); // e_phoff
+    b[40..48].copy_from_slice(&u64_b(0x0000_0000_0002_0400)); // e_shoff
+    b[48..52].copy_from_slice(&u32_b(0x1234_5678)); // e_flags
+    b[56..58].copy_from_slice(&u16_b(0x0102)); // e_phnum
+    b[60..62].copy_from_slice(&u16_b(0x0304)); // e_shnum
+    b[62..64].copy_from_slice(&u16_b(0x0506)); // e_shstrndx
+    b
 }
 
 fn valid_header_bytes(is_little_endian: bool) -> [u8; 64] {
