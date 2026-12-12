@@ -1,7 +1,12 @@
 //! Contains various compile-time assertions to ensure various types and their
-//! fields have proper sizing, alignment, and offsets.
+//! fields have proper sizing, alignment, offsets, and traits.
 
-use crate::{EI_NIDENT, EIdent, ELF64EHDR_SIZE, Elf64Ehdr, RawElf64Ehdr};
+use core::panic::{RefUnwindSafe, UnwindSafe};
+
+use crate::{
+    EI_NIDENT, EIdent, ELF64EHDR_SIZE, Elf64Ehdr, ElfData, ElfDataConversionError, ElfMachine,
+    ElfOsAbi, ElfType, ParseError, RawElf64Ehdr,
+};
 
 // Verify that RawElf64Ehdr and Elf64Ehdr are the same size
 const _: () = {
@@ -182,4 +187,19 @@ const _: () = {
         core::mem::offset_of!(EIdent, ei_pad) == 9,
         "EIdent::ei_pad must have offset 9"
     );
+};
+
+// Verify that types implement expected auto traits
+const _: () = {
+    const fn assert_auto_traits<T: Send + Sync + Unpin + UnwindSafe + RefUnwindSafe>() {}
+
+    assert_auto_traits::<Elf64Ehdr>();
+    assert_auto_traits::<RawElf64Ehdr>();
+    assert_auto_traits::<EIdent>();
+    assert_auto_traits::<ElfData>();
+    assert_auto_traits::<ElfOsAbi>();
+    assert_auto_traits::<ElfType>();
+    assert_auto_traits::<ElfMachine>();
+    assert_auto_traits::<ParseError>();
+    assert_auto_traits::<ElfDataConversionError>();
 };
